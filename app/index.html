@@ -14,8 +14,8 @@
 <meta name="theme-color" content="#0b1026">
 <meta name="format-detection" content="telephone=no">
 <meta name="robots" content="noindex, nofollow">
-<script src="sync.js?v=2.5.0"></script>
-<script src="web.js?v=2.5.0"></script>
+<script src="sync.js?v=2.6.0"></script>
+<script src="web.js?v=2.6.0"></script>
 <style>
 /* 화면 모드: html 의 data-theme (light/dark) 로 바꾼다. 자동이면 휴대폰 설정을 따른다 (applyTheme) */
 :root{--bg:#f4f5f8;--card:#fff;--text:#1d2230;--sub:#6b7280;--line:#e5e7eb;--accent:#3b4a8c;--link:#3b4a8c;--accent2:#c08a2e;--ok:#1f8a4c;--tr:#3b4a8c;--vu:#b2721f;--rc:#2a8a74;--call:#2e9d5b;--miss:#c4483b;color-scheme:light}
@@ -185,11 +185,30 @@ ul.names li .st{font-size:15px}
 
 <script>
 // ---------- 저장 (휴대폰 안 앱 데이터) ----------
-const KINDS = {tr:'이관', ot:'타이관', vu:'밸류업', ts:'태신', ss:'상생', js:'자생', cl:'커리어랩', rc:'리쿠르팅'};   // 2.5.0 (2026-12-08 지시): 타이관(이관과 같은 기록) · 태신 · 자생(상생과 같은 기록) 추가
-// 상생 · 커리어랩 (2.4.0, 2026-12-03 지시): 문자 보내기 · 전화 걸기, 기록은 부재중 · 통화완료 · 설문링크 · 사전안내 · 당일안내.
-// 설문링크·사전안내·당일안내는 문자로 보내고 문구는 [문자 문구]에서 따로 고친다. 사전안내는 미리 올려 둔 사진을 함께 보낸다 (안드로이드 앱만)
-const MSG_KINDS = ['ss','cl','ts','js'];
-const isMsgKind = k => MSG_KINDS.includes(k);
+// 고객관리 칸 (2.6.0, 2026-12-16 지시: '고객관리는 이관/타이관/밸류업/기타 정도만, 항목 추가 삭제 가능하게')
+// kindCfg = [{k, name, mode, color, hide}] — mode: basic(부재중·통화완료·약속·재접촉·거절) / msg(설문링크·사전안내·당일안내) / rc(리쿠르팅 CIS·TS)
+// 지운 칸은 hide 로 숨긴다 (고객·문구는 그대로, 같은 이름으로 다시 만들면 돌아옴)
+const KIND_BASE = [
+  {k:'tr', name:'이관', mode:'basic', color:'var(--tr)'}, {k:'ot', name:'타이관', mode:'basic', color:'#2f7fa8'},
+  {k:'vu', name:'밸류업', mode:'basic', color:'var(--vu)'}, {k:'etc', name:'기타', mode:'basic', color:'#7a8597'},
+  {k:'ts', name:'태신', mode:'msg', color:'#d07a2a', hide:1}, {k:'ss', name:'상생', mode:'msg', color:'#b4457a', hide:1},
+  {k:'js', name:'자생', mode:'msg', color:'#3a9a6a', hide:1}, {k:'cl', name:'커리어랩', mode:'msg', color:'#6a4fb8', hide:1},
+  {k:'rc', name:'리쿠르팅', mode:'rc', color:'var(--rc)', hide:1}];
+const KIND_COLORS = ['#2f7fa8','#d07a2a','#3a9a6a','#b4457a','#6a4fb8','#c0392b','#16a085','#8e6c3a','#7a8597'];
+let kindCfg = load('kindCfg', null) || KIND_BASE.map(x=>({...x}));
+KIND_BASE.forEach(b=>{ if(!kindCfg.some(x=>x.k===b.k)) kindCfg.push({...b, hide:1}); });
+const KINDS = {};
+const visKinds = () => kindCfg.filter(x=>!x.hide);
+const modeOf = k => (kindCfg.find(x=>x.k===k)||{}).mode;
+const isMsgKind = k => modeOf(k)==='msg';
+function refreshKinds(){
+  for(const k in KINDS) delete KINDS[k];
+  kindCfg.forEach(x=>{ KINDS[x.k] = x.name; if(!DEFAULT_TPL[x.k]) DEFAULT_TPL[x.k] = x.mode==='msg'
+    ? {hon:'님', head:'안녕하세요.', body:`(${x.name} 대상께 드릴 내용을 [문자 문구]에서 적어 주세요)`, tail:'', appt:'', re:DEFAULT_RE, sv:'아래 설문에 응답 부탁드립니다.\n(설문 링크)', pre:'(사전안내 문구를 [문자 문구]에서 적어 주세요)', day:'(당일안내 문구를 [문자 문구]에서 적어 주세요)'}
+    : {hon:'님', head:'안녕하세요.', body:`(${x.name} 고객님께 드릴 내용을 [문자 문구]에서 적어 주세요)`, tail:'', appt:'{날짜} {시간}에 {장소}에서 뵙겠습니다.', re:DEFAULT_RE}; });
+  let s = document.getElementById('kindCss'); if(!s){ s = document.createElement('style'); s.id = 'kindCss'; document.head.appendChild(s); }
+  s.textContent = kindCfg.map(x=>`.kind.${x.k}{border-top:5px solid ${x.color}} .tag.${x.k}{background:${x.color}}`).join('\n');
+}
 // 리쿠르팅 (2.0.1, 2026-10-13 지시): 분류 = 리쿠 / DB / 상생 / 잡사 / 직접 입력. 연락처 이름 끝에는 '이관·밸류업' 대신 이 분류가 붙는다
 const RC_GROUPS = ['리쿠','DB','상생','잡사'];
 // 이관 분류 (2.0.7, 2026-10-14 지시): 직접 추가에서 본사관심 / 해촉FC 중 고르기 (PC 앱 명단도 같은 이름)
@@ -224,6 +243,8 @@ const DEFAULT_TPL = {
   // 광고DB 보장분석 신청자 (2.2.0, 2026-10-22 지정 문구). 약속안내 탭 없음
   ba:  {hon:'님', head:'', body:'', tail:'', appt:''}};
 // 예전 저장분을 새 형식으로: 1.2.x '{이름}님, …' / 1.3.x 호칭 + ', …' → 첫 줄은 머리말, 나머지는 본문
+refreshKinds();
+// 예전 저장분을 새 형식으로 (위 줄은 2.6.0 칸 설정 적용)
 function upgradeLetters(l){
   if(l.v===3 && l.tpl) return l;
   const tpl = {};
@@ -284,6 +305,7 @@ function routeFn(r){
   if(v==='ad') return adHome;
   if(v==='adlist' && AD_KINDS[a]) return ()=>adList(a);
   if(v==='addetail' && AD_KINDS[a]){ const i = (adLeads[a]||[]).findIndex(x=>x.id===b); if(i>=0) return ()=>adDetail(a, i); }
+  if(v==='kinds') return kindEdit;
   if(v==='list' && KINDS[a]) return ()=>list(a);
   if(v==='month' && KINDS[a]) return ()=>month(a, b ?? null);
   if(v==='letters') return editLetters;
@@ -596,21 +618,65 @@ function csOrderForm(){
 function csMove(n, d){ [csOrder[n], csOrder[n+d]] = [csOrder[n+d], csOrder[n]]; save('csOrder', csOrder); csOrderForm(); }
 
 // ---------- 고객관리 (2.0.0 전의 첫 화면): 이관 / 밸류업 ----------
+// ---------- 칸 추가 · 삭제 · 순서 (2.6.0, 2026-12-16 지시) ----------
+function kindEdit(){
+  curRoute = ['kinds'];
+  setTitle('고객관리 칸');
+  const n = k => customers.filter(c=>c.kind===k).length;
+  const v = visKinds(), hid = kindCfg.filter(x=>x.hide);
+  const MODE = {basic:'일반 (약속·재접촉)', msg:'행사 (설문·사전·당일 안내)', rc:'리쿠르팅 (CIS·TS)'};
+  $v().innerHTML = `
+    <p class="note" style="margin-top:0">고객관리 첫 화면에 보일 칸입니다. 지운 칸의 고객과 문구는 지워지지 않고 숨겨지며, 아래 '숨긴 칸'에서 다시 보이게 할 수 있습니다.</p>
+    <ul class="list">${v.map((x,i)=>`<li style="display:flex;align-items:center;gap:6px"><span class="tag ${x.k}" style="margin:0">&nbsp;</span>
+      <span style="flex:1"><b>${esc(x.name)}</b> <small>${n(x.k)}명 · ${MODE[x.mode]}</small></span>
+      <button class="btn" ${i?'':'disabled'} onclick="kindMove('${x.k}',-1)">▲</button><button class="btn" ${i<v.length-1?'':'disabled'} onclick="kindMove('${x.k}',1)">▼</button>
+      <button class="btn" onclick="kindRename('${x.k}')">✏️</button><button class="btn" onclick="kindDel('${x.k}')">✕</button></li>`).join('')}</ul>
+    <label>새 칸 추가</label>
+    <input class="search" id="kn_name" placeholder="칸 이름 (예: 소개고객)" maxlength="12">
+    <div class="row" style="margin-top:8px"><button class="btn seg on" id="km_basic" onclick="kindMode('basic')">일반</button><button class="btn seg" id="km_msg" onclick="kindMode('msg')">행사 안내</button></div>
+    <p class="note">일반: 부재중·통화완료·약속·재접촉·거절 기록 / 행사 안내: 부재중·통화완료·설문링크·사전안내·당일안내 기록</p>
+    <button class="btn" style="width:100%" onclick="kindAdd()">＋ 추가</button>
+    ${hid.length ? `<label>숨긴 칸</label><ul class="list">${hid.map(x=>`<li style="display:flex;align-items:center;gap:6px"><span style="flex:1">${esc(x.name)} <small>${n(x.k)}명</small></span><button class="btn" onclick="kindShow('${x.k}')">다시 보이기</button></li>`).join('')}</ul>` : ''}`;
+  window._kMode = 'basic';
+}
+function kindSave(){ save('kindCfg', kindCfg); refreshKinds(); kindEdit(); }
+function kindMode(m){ window._kMode = m; ['basic','msg'].forEach(x=>document.getElementById('km_'+x).classList.toggle('on', x===m)); }
+function kindMove(k, d){
+  const v = visKinds(), i = v.findIndex(x=>x.k===k), j = i + d; if(j<0 || j>=v.length) return;
+  const a = kindCfg.indexOf(v[i]), b = kindCfg.indexOf(v[j]); [kindCfg[a], kindCfg[b]] = [kindCfg[b], kindCfg[a]]; kindSave();
+}
+function kindDel(k){
+  const x = kindCfg.find(y=>y.k===k), c = customers.filter(y=>y.kind===k).length;
+  if(visKinds().length <= 1){ toast('칸은 하나 이상 있어야 합니다'); return; }
+  if(!confirm(`'${x.name}' 칸을 지울까요?` + (c ? `\n고객 ${c}명은 지워지지 않고 숨겨집니다. '숨긴 칸'에서 다시 보이게 할 수 있습니다.` : ''))) return;
+  x.hide = 1; kindSave();
+}
+function kindShow(k){ const x = kindCfg.find(y=>y.k===k); delete x.hide; kindCfg.splice(kindCfg.indexOf(x), 1); kindCfg.splice(visKinds().length, 0, x); kindSave(); }
+function kindRename(k){
+  const x = kindCfg.find(y=>y.k===k), s = (prompt('칸 이름', x.name) || '').trim().slice(0,12);
+  if(!s || s===x.name) return;
+  if(kindCfg.some(y=>y!==x && y.name===s)){ toast('같은 이름의 칸이 있습니다'); return; }
+  x.name = s; kindSave();
+}
+function kindAdd(){
+  const s = document.getElementById('kn_name').value.trim().slice(0,12);
+  if(!s){ toast('칸 이름을 적어 주세요'); return; }
+  const same = kindCfg.find(y=>y.name===s);
+  if(same){ if(same.hide){ kindShow(same.k); toast(`숨겨 둔 '${s}' 칸을 다시 보이게 했습니다`); } else toast('같은 이름의 칸이 있습니다'); return; }
+  const used = kindCfg.map(y=>y.color), color = KIND_COLORS.find(c=>!used.includes(c)) || KIND_COLORS[kindCfg.length % KIND_COLORS.length];
+  kindCfg.splice(visKinds().length, 0, {k:'u'+Date.now().toString(36), name:s, mode:window._kMode||'basic', color});
+  kindSave(); toast(`'${s}' 칸을 만들었습니다`);
+}
+
 function home(){
   setTitle('고객관리');
   const n = k => customers.filter(c=>c.kind===k).length;
   $v().innerHTML = `
     <div class="mefield">${meField('name','내 이름')}${meField('title','내 직책')}</div>
     <div class="kinds home" style="margin-top:14px">   <!-- 2.3.0: 한 줄에 두 개 — 이관고객 · 밸류업 / 리쿠르팅 (지시) -->
-      <button class="kind tr" onclick="show(()=>list('tr'))">${KINDS.tr}<small>${n('tr')}명</small></button>
-      <button class="kind ot" onclick="show(()=>list('ot'))">${KINDS.ot}<small>${n('ot')}명</small></button>
-      <button class="kind vu" onclick="show(()=>list('vu'))">${KINDS.vu}<small>${n('vu')}명</small></button>
-      <button class="kind ts" onclick="show(()=>list('ts'))">${KINDS.ts}<small>${n('ts')}명</small></button>
-      <button class="kind ss" onclick="show(()=>list('ss'))">${KINDS.ss}<small>${n('ss')}명</small></button>
-      <button class="kind js" onclick="show(()=>list('js'))">${KINDS.js}<small>${n('js')}명</small></button>
-      <button class="kind cl" onclick="show(()=>list('cl'))">${KINDS.cl}<small>${n('cl')}명</small></button>
-      <button class="kind rc" onclick="show(()=>list('rc'))">${KINDS.rc}<small>${n('rc')}명</small></button>
+      ${visKinds().map(x=>`<button class="kind ${x.k}" onclick="show(()=>list('${x.k}'))">${esc(x.name)}<small>${n(x.k)}명</small></button>`).join('')}
     </div>
+    <button class="btn" style="width:100%;margin-top:10px" onclick="show(kindEdit)">✏️ 칸 추가 · 삭제 · 순서</button>
     <div class="homebar">
       <button class="btn" onclick="show(()=>addForm())">고객 직접 추가</button>
       <button class="btn" onclick="importList()">명단 불러오기</button>
@@ -1113,7 +1179,7 @@ function cfPart(k, c){
   if(k==='name') return c.name || '';
   if(k==='year') return c.year ? String(c.year).slice(2) : '';
   if(k==='region') return c.region || '';
-  if(k==='kind') return ['ot','ts','js'].includes(c.kind) ? KINDS[c.kind] : c.kind==='ss' ? '상생' : c.kind==='cl' ? '커리어랩' : c.kind==='ba' ? '보장분석' : c.kind==='tr' ? '이관' : c.kind==='rc' ? (groupOf(c) || '리쿠르팅') : '밸류업';   // 2.0.1: 리쿠르팅은 분류(리쿠/DB/상생/잡사/직접 입력)
+  if(k==='kind') return KINDS[c.kind] && !['tr','vu','rc','ss','cl'].includes(c.kind) ? KINDS[c.kind] : c.kind==='ss' ? '상생' : c.kind==='cl' ? '커리어랩' : c.kind==='ba' ? '보장분석' : c.kind==='tr' ? '이관' : c.kind==='rc' ? (groupOf(c) || '리쿠르팅') : '밸류업';   // 2.0.1: 리쿠르팅은 분류(리쿠/DB/상생/잡사/직접 입력)
   return '';
 }
 function buildContactName(slots, c){
@@ -1164,7 +1230,7 @@ function cfPreview(){ const f = window._cf; document.getElementById('cf_prev').t
 function saveCf(){ contactFmt = {mode:window._cf.mode, slots:[...window._cf.slots]}; save('contactFmt', contactFmt); toast('연락처 이름 양식을 저장했습니다'); goBack(); }
 function contactNotes(c){
   const x = String(monthOf(c)).match(/^(\d{4})-(\d{1,2})$/);
-  return [x?`유입월: ${x[1]}년 ${+x[2]}월`:'', c.kind!=='rc' && groupOf(c)?`구분: ${groupOf(c)}`:'', c.kind==='rc'?'구분: 리쿠르팅':'', c.kind==='ot'?'구분: 타이관':'', isMsgKind(c.kind)?'구분: '+KINDS[c.kind]:'', c.kind==='ba'?'구분: 광고DB 보장분석':''].filter(Boolean).join('\n');
+  return [x?`유입월: ${x[1]}년 ${+x[2]}월`:'', c.kind!=='rc' && groupOf(c)?`구분: ${groupOf(c)}`:'', c.kind==='rc'?'구분: 리쿠르팅':'', modeOf(c.kind)==='basic' && !['tr','vu'].includes(c.kind) ? '구분: '+KINDS[c.kind] : '', isMsgKind(c.kind)?'구분: '+KINDS[c.kind]:'', c.kind==='ba'?'구분: 광고DB 보장분석':''].filter(Boolean).join('\n');
 }
 function saveContact(i){
   const c = customers[i];
@@ -1283,7 +1349,7 @@ function removeCustomer(i){
 }
 
 // ---------- 문자 문구 (1.4.0): 이관고객 / 밸류업(기본 + 분류별) → 호칭 · 머리말 · 본문 · 마무리 (+ 1.7.0 약속 칸) ----------
-function tplTitle(key){ return ['ot','ts','js'].includes(key) ? KINDS[key]+' 문자' : key==='ss' ? '상생 문자' : key==='cl' ? '커리어랩 문자' : key==='tr' ? '이관고객 문자' : key==='rc' ? '리쿠르팅 문자' : key==='ba' ? '보장분석 문자 (광고DB)' : key==='appt' ? '약속 문자' : key==='vu' ? '밸류업 기본 문자' : '밸류업 · ' + key.slice(3); }
+function tplTitle(key){ return KINDS[key] && !['tr','vu','rc','ss','cl'].includes(key) ? KINDS[key]+' 문자' : key==='ss' ? '상생 문자' : key==='cl' ? '커리어랩 문자' : key==='tr' ? '이관고객 문자' : key==='rc' ? '리쿠르팅 문자' : key==='ba' ? '보장분석 문자 (광고DB)' : key==='appt' ? '약속 문자' : key==='vu' ? '밸류업 기본 문자' : '밸류업 · ' + key.slice(3); }
 const firstLine = key => composeText(key, '김주성').split('\n')[0];
 function editLetters(){
   curRoute = ['letters'];
@@ -1291,14 +1357,7 @@ function editLetters(){
   $v().innerHTML = `
     <p class="note" style="margin-top:0">고칠 문자를 고르세요.</p>
     <div class="kinds home three">
-      <button class="kind tr" onclick="show(()=>editTpl('tr'))">${KINDS.tr}</button>
-      <button class="kind ot" onclick="show(()=>editTpl('ot'))">${KINDS.ot}</button>
-      <button class="kind vu" onclick="show(vuTpls)">밸류업</button>
-      <button class="kind ts" onclick="show(()=>editTpl('ts'))">${KINDS.ts}</button>
-      <button class="kind ss" onclick="show(()=>editTpl('ss'))">${KINDS.ss}</button>
-      <button class="kind js" onclick="show(()=>editTpl('js'))">${KINDS.js}</button>
-      <button class="kind cl" onclick="show(()=>editTpl('cl'))">${KINDS.cl}</button>
-      <button class="kind rc" onclick="show(()=>editTpl('rc'))">${KINDS.rc}</button>
+      ${visKinds().map(x=>x.k==='vu' ? `<button class="kind vu" onclick="show(vuTpls)">${esc(x.name)}</button>` : `<button class="kind ${x.k}" onclick="show(()=>editTpl('${x.k}'))">${esc(x.name)}</button>`).join('')}
     </div>
     ${window.noAd ? '' : `<button class="btn setbtn" style="border-top:5px solid var(--vu)" onclick="show(()=>editTpl('ba'))">광고DB · 보장분석 <small>신청자에게 보내는 첫 문자</small></button>`}
     <p class="note">문구마다 [인사말] / [약속안내] / [재접촉] 탭이 있습니다${window.noAd ? '' : ' (보장분석은 인사말만)'}. 날짜·시간·장소는 약속안내 탭에서 정하고, [약속] 화면에서 고객마다 다시 고칠 수 있습니다.</p>`;
@@ -1436,13 +1495,10 @@ function thisMonth(){ const d=new Date(); return d.getFullYear()+'-'+String(d.ge
 function addForm(kind, month){
   curRoute = ['add', kind, month];
   setTitle('고객 추가');
-  kind = kind || 'tr'; month = month || thisMonth();
+  kind = kind && KINDS[kind] ? kind : (visKinds()[0]||{k:'tr'}).k; month = month || thisMonth();
   $v().innerHTML = `
     <label>구분</label>
-    <div class="row" style="margin-top:0">
-      <button class="btn seg" id="k_tr" onclick="pickKind('tr')">${KINDS.tr}</button><button class="btn seg" id="k_ot" onclick="pickKind('ot')">${KINDS.ot}</button><button class="btn seg" id="k_vu" onclick="pickKind('vu')">${KINDS.vu}</button><button class="btn seg" id="k_ts" onclick="pickKind('ts')">${KINDS.ts}</button></div>
-    <div class="row" style="margin-top:8px">   <!-- 2.5.0 -->
-      <button class="btn seg" id="k_ss" onclick="pickKind('ss')">${KINDS.ss}</button><button class="btn seg" id="k_js" onclick="pickKind('js')">${KINDS.js}</button><button class="btn seg" id="k_cl" onclick="pickKind('cl')">${KINDS.cl}</button><button class="btn seg" id="k_rc" onclick="pickKind('rc')">${KINDS.rc}</button></div>
+    ${(()=>{ const v = visKinds(), rows = []; for(let i=0;i<v.length;i+=4) rows.push(v.slice(i,i+4)); return rows.map((r,j)=>`<div class="row" style="margin-top:${j?8:0}px">${r.map(x=>`<button class="btn seg" id="k_${x.k}" onclick="pickKind('${x.k}')">${esc(x.name)}</button>`).join('')}</div>`).join(''); })()}
     <label>월 (유입된 달)</label><input class="search" id="f_month" type="month" value="${esc(month)}">
     <label id="l_group">분류 <span class="meta" style="font-weight:400" id="l_group_note">(밸류업만: 있는 분류를 고르거나 새로 적기)</span></label>
     <div class="cschips hidden" id="rc_groups"></div>
@@ -1457,7 +1513,7 @@ function addForm(kind, month){
 // 분류: 밸류업은 고르거나 적기, 리쿠르팅은 단추 + 직접 입력, 이관은 본사관심 / 해촉FC 단추만 (2.0.7)
 function pickKind(k){
   const was = window._fKind;
-  window._fKind = k; Object.keys(KINDS).forEach(x=>document.getElementById('k_'+x).classList.toggle('on', x===k));
+  window._fKind = k; Object.keys(KINDS).forEach(x=>{ const b = document.getElementById('k_'+x); if(b) b.classList.toggle('on', x===k); });
   const g = document.getElementById('f_group'), tr = k==='tr', rc = k==='rc', list = chipGroups(k);
   g.disabled = tr; if(was && was!==k) g.value = '';   // 이관은 단추로만 (칸은 고른 값만 보여 줌)
   g.placeholder = tr ? '위에서 고르기' : rc ? '직접 입력 (예: 지인소개)' : '고르거나 적기';
@@ -1498,7 +1554,7 @@ function importList(){
 function downloadForm(){ if(window.Android && Android.saveForm) Android.saveForm(); else toast('휴대폰 앱에서만 받을 수 있습니다'); }
 // 성격 칸의 '그룹1'~'그룹10' → 1~10 (아니면 0)
 function groupNo(s){ const m = String(s||'').replace(/\s/g,'').match(/^그룹(\d{1,2})$/); const n = m ? +m[1] : 0; return n>=1 && n<=GROUP_MAX ? n : 0; }
-function kindOf(s){ s=String(s||''); if(/타\s*이관/.test(s)) return 'ot'; if(/태신/.test(s)) return 'ts'; if(/자생/.test(s)) return 'js'; /* 2.5.0 */ if(/이관/.test(s)) return 'tr'; if(/상생/.test(s)) return 'ss'; if(/커리어/.test(s)) return 'cl'; /* 2.4.0 */ if(/리쿠|리크루|recruit/i.test(s)) return 'rc'; if(/밸류|벨류|value|퍼미션/i.test(s)) return 'vu'; return ''; }
+function kindOf(s){ s=String(s||''); for(const x of kindCfg) if(!KIND_BASE.some(b=>b.k===x.k) && x.name && s.includes(x.name)) return x.k;   /* 2.6.0 직접 만든 칸 */ if(/타\s*이관/.test(s)) return 'ot'; if(/태신/.test(s)) return 'ts'; if(/자생/.test(s)) return 'js'; /* 2.5.0 */ if(/이관/.test(s)) return 'tr'; if(/상생/.test(s)) return 'ss'; if(/커리어/.test(s)) return 'cl'; /* 2.4.0 */ if(/리쿠|리크루|recruit/i.test(s)) return 'rc'; if(/밸류|벨류|value|퍼미션/i.test(s)) return 'vu'; if(/기타/.test(s)) return 'etc'; return ''; }
 function normPhone(s){ let d=String(s||'').replace(/\D/g,''); if(d.startsWith('82')) d='0'+d.slice(2); if(d.length===10 && d.startsWith('10')) d='0'+d; return d; }
 window.onImportError = e => toast('파일을 읽지 못했습니다: '+e);
 window.onImported = function(rows){
