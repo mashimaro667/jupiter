@@ -8,7 +8,7 @@
   const API = 'https://sera.tail7207b5.ts.net:8443/jupiter/api';
   const LS = window.localStorage;
   const setRaw = Storage.prototype.setItem, delRaw = Storage.prototype.removeItem, clearRaw = Storage.prototype.clear;
-  const K = {tok:'__syncTok', rev:'__syncRev', dirty:'__syncDirty', who:'__syncWho', at:'__syncAt'};
+  const K = {tok:'__syncTok', rev:'__syncRev', dirty:'__syncDirty', who:'__syncWho', at:'__syncAt', admin:'__syncAdmin'};
   const skip = k => k.startsWith('__sync') || k === 'nav';
   const get = k => LS.getItem(k);
   const put = (k, v) => setRaw.call(LS, k, v);
@@ -73,7 +73,7 @@
 #syncBox h2{margin:0 0 4px;font-size:22px;color:#0b1026}#syncBox p{margin:0 0 16px;font-size:13px;color:#667;line-height:1.5}
 #syncBox input{width:100%;box-sizing:border-box;font-size:17px;padding:12px;margin:0 0 10px;border:1px solid #ccd;border-radius:10px}
 #syncBox button{width:100%;font-size:17px;padding:13px;border:0;border-radius:10px;background:#c9a227;color:#111;font-weight:700}
-#syncBox .err{color:#c0392b;min-height:18px;font-size:13px;margin:4px 0 8px}
+#syncBox .alt{background:#eef0f6;color:#0b1026;margin-top:8px;font-weight:600}#syncBox .err{color:#c0392b;min-height:18px;font-size:13px;margin:4px 0 8px}
 #syncBadge{position:fixed;left:8px;bottom:8px;z-index:9999;font-size:11px;padding:4px 8px;border-radius:12px;background:rgba(11,16,38,.75);color:#fff;font-family:sans-serif}`;
   function addCss(){ if(document.getElementById('syncCss')) return; const s = document.createElement('style'); s.id = 'syncCss'; s.textContent = css; document.head.appendChild(s); }
   function whenBody(f){ if(document.body) f(); else document.addEventListener('DOMContentLoaded', f); }
@@ -84,7 +84,8 @@
       d.innerHTML = `<form autocomplete="on"><h2>주피터 로그인</h2><p>${msg || '받으신 아이디와 비밀번호를 넣어 주세요.<br>입력한 자료는 휴대폰과 PC에 함께 저장됩니다.'}</p>
         <input name="id" placeholder="아이디" autocapitalize="off" autocomplete="username" required>
         <input name="pw" type="password" placeholder="비밀번호" autocomplete="current-password" required>
-        <div class="err"></div><button>로그인</button></form>`;
+        <div class="err"></div><button>로그인</button><button type="button" class="alt">사용자 등록</button></form>`;
+      d.querySelector('.alt').onclick = () => { d.remove(); regBox(); };
       document.body.appendChild(d);
       d.querySelector('form').onsubmit = async e => {
         e.preventDefault(); const f = e.target, err = d.querySelector('.err'); err.textContent = '확인 중…';
@@ -92,7 +93,7 @@
           const {status, j} = await call('POST', '/login', {id: f.id.value.trim(), pw: f.pw.value});
           if(status !== 200){ err.textContent = j.error || '로그인하지 못했습니다'; return; }
           const before = get(K.who);
-          put(K.tok, j.token); put(K.who, j.id);
+          put(K.tok, j.token); put(K.who, j.id); if(j.admin) put(K.admin, '1'); else del(K.admin);
           const s = await call('GET', '/data');
           if(s.j && s.j.data){
             const hasLocal = Object.keys(snapshot()).length > 0;
@@ -106,6 +107,42 @@
       };
     });
   }
+  // 사용자 등록 신청 (2026-12-16 지시: "로그인 옆에 사용자 등록") — 관리자가 승인하면 로그인된다
+  function regBox(){
+    whenBody(() => {
+      addCss(); if(document.getElementById('syncBox')) return;
+      const d = document.createElement('div'); d.id = 'syncBox';
+      d.innerHTML = `<form><h2>사용자 등록</h2><p>신청하시면 관리자 승인 뒤에 로그인할 수 있습니다.</p>
+        <input name="name" placeholder="이름" required maxlength="20">
+        <input name="id" placeholder="아이디 (영문·숫자)" autocapitalize="off" autocomplete="username" required pattern="[A-Za-z0-9_.\\-]{2,30}">
+        <input name="pw" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="new-password" required minlength="6">
+        <input name="pw2" type="password" placeholder="비밀번호 한 번 더" autocomplete="new-password" required minlength="6">
+        <div class="err"></div><button>등록 신청</button><button type="button" class="alt">로그인으로 돌아가기</button></form>`;
+      document.body.appendChild(d);
+      d.querySelector('.alt').onclick = () => { d.remove(); loginBox(); };
+      d.querySelector('form').onsubmit = async e => {
+        e.preventDefault(); const f = e.target, err = d.querySelector('.err');
+        if(f.pw.value !== f.pw2.value){ err.textContent = '비밀번호가 서로 다릅니다'; return; }
+        err.textContent = '신청 중…';
+        try{
+          const {status, j} = await call('POST', '/register', {name: f.name.value.trim(), id: f.id.value.trim(), pw: f.pw.value});
+          if(status !== 200){ err.textContent = j.error || '신청하지 못했습니다'; return; }
+          d.remove(); loginBox('등록 신청을 보냈습니다. 관리자가 승인하면 같은 아이디로 로그인하실 수 있습니다.');
+        }catch(x){ err.textContent = '연결되지 않습니다. 인터넷 연결을 확인해 주세요'; }
+      };
+    });
+  }
+  async function approveMenu(){
+    try{
+      const {status, j} = await call('GET', '/pending');
+      if(status !== 200){ alert(j.error || '목록을 받지 못했습니다'); return; }
+      if(!j.length){ alert('승인 기다리는 신청이 없습니다'); return; }
+      for(const u of j){
+        const a = prompt(`등록 신청: ${u.name} (아이디 ${u.id})\n${new Date(u.at).toLocaleString()}\n\n1 = 승인  2 = 거절  빈칸 = 나중에`, '');
+        if(a === '1' || a === '2'){ const r = await call('POST', '/approve', {id: u.id, ok: a === '1'}); alert(r.status === 200 ? (a === '1' ? '승인했습니다: ' : '거절했습니다: ') + u.name : '처리하지 못했습니다'); }
+      }
+    }catch(x){ alert('연결되지 않습니다'); }
+  }
   function badge(txt){
     whenBody(() => {
       addCss(); let b = document.getElementById('syncBadge');
@@ -115,7 +152,8 @@
     });
   }
   async function menu(){
-    const a = prompt(`${get(K.who)} 로그인 중 · 마지막 저장 ${get(K.at) ? new Date(get(K.at)).toLocaleString() : '-'}\n\n1 = 지금 PC와 맞추기\n2 = 로그아웃 (이 휴대폰 자료 지움, PC에는 남음)`, '1');
+    const a = prompt(`${get(K.who)} 로그인 중 · 마지막 저장 ${get(K.at) ? new Date(get(K.at)).toLocaleString() : '-'}\n\n1 = 지금 PC와 맞추기\n2 = 로그아웃 (이 휴대폰 자료 지움, PC에는 남음)${get(K.admin) ? '\n3 = 등록 신청 승인' : ''}`, '1');
+    if(a === '3' && get(K.admin)) return approveMenu();
     if(a === '1'){ await pull(true); await push(); }
     if(a === '2'){
       if(get(K.dirty) === '1'){ await push(); if(get(K.dirty) === '1'){ alert('PC에 아직 못 올린 내용이 있어 로그아웃하지 않았습니다. 인터넷 연결 후 다시 해 주세요.'); return; } }
