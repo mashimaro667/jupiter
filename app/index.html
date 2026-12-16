@@ -14,7 +14,8 @@
 <meta name="theme-color" content="#0b1026">
 <meta name="format-detection" content="telephone=no">
 <meta name="robots" content="noindex, nofollow">
-<script src="web.js?v=2.3.0"></script>
+<script src="sync.js?v=2.5.0"></script>
+<script src="web.js?v=2.5.0"></script>
 <style>
 /* 화면 모드: html 의 data-theme (light/dark) 로 바꾼다. 자동이면 휴대폰 설정을 따른다 (applyTheme) */
 :root{--bg:#f4f5f8;--card:#fff;--text:#1d2230;--sub:#6b7280;--line:#e5e7eb;--accent:#3b4a8c;--link:#3b4a8c;--accent2:#c08a2e;--ok:#1f8a4c;--tr:#3b4a8c;--vu:#b2721f;--rc:#2a8a74;--call:#2e9d5b;--miss:#c4483b;color-scheme:light}
@@ -34,7 +35,7 @@ main{padding:16px;max-width:760px;margin:0 auto}
 .kinds{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .kind{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 16px;text-align:left;color:var(--text);font-size:20px;font-weight:700}
 .kind small{display:block;font-size:15px;font-weight:400;color:var(--sub);margin-top:8px}
-.kind.tr{border-top:5px solid var(--tr)} .kind.vu{border-top:5px solid var(--vu)} .kind.rc{border-top:5px solid var(--rc)}
+.kind.tr{border-top:5px solid var(--tr)} .kind.vu{border-top:5px solid var(--vu)} .kind.rc{border-top:5px solid var(--rc)} .kind.ss{border-top:5px solid #b4457a} .kind.cl{border-top:5px solid #6a4fb8} .kind.ot{border-top:5px solid #2f7fa8} .kind.ts{border-top:5px solid #d07a2a} .kind.js{border-top:5px solid #3a9a6a}   /* 2.5.0 타이관 · 태신 · 자생 */   /* 2.4.0 상생 · 커리어랩 */
 .kinds.three{grid-template-columns:1fr 1fr 1fr;gap:8px} .kinds.three .kind{padding:20px 6px;font-size:18px}   /* 2.0.1 고객관리: 이관고객 · 밸류업 · 리쿠르팅 */
 .row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
 .btn{flex:1;min-width:140px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;padding:14px;font-size:16px}
@@ -77,13 +78,22 @@ ul.names li.sec .nm{font-size:15px;color:var(--vu)}
 ul.names li.sec .secbtn{font:inherit;font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text)}
 ul.names li .tail{color:var(--sub);font-size:14px}
 ul.names li .sent{color:var(--ok);font-size:13px}
+ul.names li .sfail{color:var(--miss);font-size:13px}   /* 2.3.1 한꺼번에 보내기 실패 */
+/* 문자 한꺼번에 보내기 (2.3.1): 받을 사람 고르기 */
+ul.pickl li{padding:11px 12px;gap:10px} ul.pickl li input{width:22px;height:22px;flex:0 0 auto;accent-color:var(--accent)}
+.pickbar{display:flex;gap:8px;margin:10px 0 6px} .pickbar button{border:1px solid var(--line);background:var(--card);color:var(--link);border-radius:8px;padding:6px 10px;font-size:14px}
+.warn{margin-top:10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb, var(--miss) 12%, var(--card));font-size:14px;line-height:1.5}
 .empty{padding:28px 16px;text-align:center;color:var(--sub)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
 .card h2{margin:0 0 6px;font-size:22px}
 .meta{color:var(--sub);font-size:15px}
 .preview{white-space:pre-wrap;line-height:1.6;font-size:16px}
 .tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:999px;color:#fff;margin-left:6px;vertical-align:middle}
-.tag.tr{background:var(--tr)} .tag.vu{background:var(--vu)} .tag.rc{background:var(--rc)}
+.tag.tr{background:var(--tr)} .tag.vu{background:var(--vu)} .tag.rc{background:var(--rc)} .tag.ss{background:#b4457a} .tag.cl{background:#6a4fb8} .tag.ot{background:#2f7fa8} .tag.ts{background:#d07a2a} .tag.js{background:#3a9a6a}
+.btn.sv{background:#2f7fb8;border-color:#2f7fb8} .btn.pre{background:#b4457a;border-color:#b4457a} .btn.day{background:#6a4fb8;border-color:#6a4fb8}   /* 2.4.0 설문링크 · 사전안내 · 당일안내 */
+.photos{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px} .photos .ph{position:relative;width:86px;height:86px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.photos .ph img{width:100%;height:100%;object-fit:cover} .photos .ph button{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:24px;height:24px;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:24px;padding:0}
+.tabs.four{grid-template-columns:repeat(4,1fr)} .tabs.four button{font-size:15px}
 label{display:block;font-weight:700;margin:14px 0 6px}
 label.off{opacity:.4}
 .search:disabled{opacity:.45;background:var(--bg)}
@@ -100,9 +110,11 @@ textarea{width:100%;min-height:200px;padding:12px;border:1px solid var(--line);b
 /* 기록: 부재중 · 통화완료 · 약속 (1.2.0) */
 .rec3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .rec3 .btn{min-width:0;padding:14px 4px;font-weight:700;color:#fff}
-.rec3.four{grid-template-columns:repeat(4,1fr)}   /* 2.0.3 리쿠르팅: 부재중 · 통화완료 · CIS · TS */
-.btn.ts{background:var(--rc);border-color:var(--rc)}
-.btn.miss{background:var(--miss);border-color:var(--miss)} .btn.done{background:var(--call);border-color:var(--call)} .btn.appt{background:var(--accent2);border-color:var(--accent2)}
+.rec3.four{grid-template-columns:repeat(4,1fr)}   /* 2.0.3 리쿠르팅: 부재중 · 통화완료 · CIS · TS / 2.3.5 부재중 · 통화완료 · 약속 · 거절 */
+.rec3.five{grid-template-columns:repeat(5,1fr)} .rec3.five .btn{font-size:13px;padding:14px 1px;white-space:nowrap;letter-spacing:-.5px}   /* 2.3.5 리쿠르팅: 부재중 · 통화완료 · CIS · TS · 거절 */
+.rec3.six .btn{font-size:15px;white-space:nowrap}   /* 2.3.6 리쿠르팅: 부재중 · 통화완료 · CIS / TS · 재접촉 · 거절 (세 칸씩 두 줄) */
+.btn.ts{background:var(--rc);border-color:var(--rc)} .btn.re{background:var(--link);border-color:var(--link)}
+.btn.miss{background:var(--miss);border-color:var(--miss)} .btn.done{background:var(--call);border-color:var(--call)} .btn.appt{background:var(--accent2);border-color:var(--accent2)} .btn.no{background:var(--sub);border-color:var(--sub)}
 .remind{margin-top:10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb, var(--miss) 12%, var(--card));display:flex;align-items:center;gap:8px;font-size:15px}
 .remind span{flex:1}
 .remind button,.hist button{border:1px solid var(--line);background:var(--card);color:var(--link);border-radius:8px;padding:6px 10px;font-size:14px}
@@ -119,7 +131,7 @@ ul.names li .st{font-size:15px}
 .namebar .btn{flex:0 0 auto;min-width:0;padding:12px 14px}
 .tbox{margin-top:10px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
-.tabs{display:grid;grid-template-columns:1fr 1fr;margin-top:16px;border-bottom:2px solid var(--line)}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;margin-top:16px;border-bottom:2px solid var(--line)}
 .tabs button{border:0;background:none;color:var(--sub);font-size:17px;font-weight:700;padding:12px 0;margin-bottom:-2px;border-bottom:3px solid transparent}
 .tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
 .chips button{border:1px solid var(--line);background:var(--card);color:var(--link);border-radius:999px;padding:6px 12px;font-size:14px}
@@ -173,7 +185,11 @@ ul.names li .st{font-size:15px}
 
 <script>
 // ---------- 저장 (휴대폰 안 앱 데이터) ----------
-const KINDS = {tr:'이관고객', vu:'밸류업', rc:'리쿠르팅'};
+const KINDS = {tr:'이관', ot:'타이관', vu:'밸류업', ts:'태신', ss:'상생', js:'자생', cl:'커리어랩', rc:'리쿠르팅'};   // 2.5.0 (2026-12-08 지시): 타이관(이관과 같은 기록) · 태신 · 자생(상생과 같은 기록) 추가
+// 상생 · 커리어랩 (2.4.0, 2026-12-03 지시): 문자 보내기 · 전화 걸기, 기록은 부재중 · 통화완료 · 설문링크 · 사전안내 · 당일안내.
+// 설문링크·사전안내·당일안내는 문자로 보내고 문구는 [문자 문구]에서 따로 고친다. 사전안내는 미리 올려 둔 사진을 함께 보낸다 (안드로이드 앱만)
+const MSG_KINDS = ['ss','cl','ts','js'];
+const isMsgKind = k => MSG_KINDS.includes(k);
 // 리쿠르팅 (2.0.1, 2026-10-13 지시): 분류 = 리쿠 / DB / 상생 / 잡사 / 직접 입력. 연락처 이름 끝에는 '이관·밸류업' 대신 이 분류가 붙는다
 const RC_GROUPS = ['리쿠','DB','상생','잡사'];
 // 이관 분류 (2.0.7, 2026-10-14 지시): 직접 추가에서 본사관심 / 해촉FC 중 고르기 (PC 앱 명단도 같은 이름)
@@ -189,10 +205,21 @@ const HONS = ['님','고객님'];
 // 1.13.0 모양 엑셀을 불러와도 그룹 번호 대신 이름표의 이름(없으면 '그룹N')을 분류로 쓴다
 let groupNames = load('groups', {});   // 1.13.0 이름표 (되돌릴 때만 씀)
 const GROUP_MAX = 10;
+// re = 재접촉 문자 본문 (2.3.6): 고객 화면 기록 [재접촉]에서 보낸다. 호칭·머리말·마무리는 인사말과 같다
+const DEFAULT_RE = '지난번에 연락드렸던 {내이름}입니다. 편하신 때 연락 주시면 감사하겠습니다.';
 const DEFAULT_TPL = {
-  tr:  {hon:'님', head:'안녕하세요.', body:'(이관고객님께 드릴 내용을 [문자 문구]에서 적어 주세요)', tail:'', appt:'{날짜} {시간}에 {장소}에서 뵙겠습니다.'},
-  vu:  {hon:'님', head:'안녕하세요.', body:'(밸류업 고객님께 드릴 내용을 [문자 문구]에서 적어 주세요)', tail:'', appt:'{날짜} {시간}에 {장소}에서 뵙겠습니다.'},
-  rc:  {hon:'님', head:'안녕하세요.', body:'(리쿠르팅 대상께 드릴 내용을 [문자 문구]에서 적어 주세요)', tail:'', appt:'{날짜} {시간}에 {면접관}과 면접이 있습니다.'},
+  tr:  {hon:'님', head:'안녕하세요.', body:'(이관고객님께 드릴 내용을 [문자 문구]에서 적어 주세요)', tail:'', appt:'{날짜} {시간}에 {장소}에서 뵙겠습니다.', re:DEFAULT_RE},
+  vu:  {hon:'님', head:'안녕하세요.', body:'(밸류업 고객님께 드릴 내용을 [문자 문구]에서 적어 주세요)', tail:'', appt:'{날짜} {시간}에 {장소}에서 뵙겠습니다.', re:DEFAULT_RE},
+  rc:  {hon:'님', head:'안녕하세요.', body:'(리쿠르팅 대상께 드릴 내용을 [문자 문구]에서 적어 주세요)', tail:'', appt:'{날짜} {시간}에 {면접관}과 면접이 있습니다.', re:DEFAULT_RE},
+  ot:  {hon:'님', head:'안녕하세요.', body:'(타이관 고객님께 드릴 내용을 [문자 문구]에서 적어 주세요)', tail:'', appt:'{날짜} {시간}에 {장소}에서 뵙겠습니다.', re:DEFAULT_RE},
+  ts:  {hon:'님', head:'안녕하세요.', body:'(태신 대상께 드릴 내용을 [문자 문구]에서 적어 주세요)', tail:'', appt:'', re:DEFAULT_RE,
+        sv:'아래 설문에 응답 부탁드립니다.\n(설문 링크)', pre:'(사전안내 문구를 [문자 문구]에서 적어 주세요)', day:'(당일안내 문구를 [문자 문구]에서 적어 주세요)'},
+  js:  {hon:'님', head:'안녕하세요.', body:'(자생 대상께 드릴 내용을 [문자 문구]에서 적어 주세요)', tail:'', appt:'', re:DEFAULT_RE,
+        sv:'아래 설문에 응답 부탁드립니다.\n(설문 링크)', pre:'(사전안내 문구를 [문자 문구]에서 적어 주세요)', day:'(당일안내 문구를 [문자 문구]에서 적어 주세요)'},
+  ss:  {hon:'님', head:'안녕하세요.', body:'(상생 대상께 드릴 내용을 [문자 문구]에서 적어 주세요)', tail:'', appt:'', re:DEFAULT_RE,
+        sv:'아래 설문에 응답 부탁드립니다.\n(설문 링크)', pre:'(사전안내 문구를 [문자 문구]에서 적어 주세요)', day:'(당일안내 문구를 [문자 문구]에서 적어 주세요)'},
+  cl:  {hon:'님', head:'안녕하세요.', body:'(커리어랩 대상께 드릴 내용을 [문자 문구]에서 적어 주세요)', tail:'', appt:'', re:DEFAULT_RE,
+        sv:'아래 설문에 응답 부탁드립니다.\n(설문 링크)', pre:'(사전안내 문구를 [문자 문구]에서 적어 주세요)', day:'(당일안내 문구를 [문자 문구]에서 적어 주세요)'},
   appt:{hon:'님', head:'안녕하세요.', body:'{날짜} {시간}에 {장소}에서 뵙겠습니다.', tail:'감사합니다.'},
   // 광고DB 보장분석 신청자 (2.2.0, 2026-10-22 지정 문구). 약속안내 탭 없음
   ba:  {hon:'님', head:'', body:'', tail:'', appt:''}};
@@ -291,7 +318,7 @@ function scrollToLast(){
   window.scrollTo(0, li.getBoundingClientRect().top + window.scrollY - head - 8);
   li.classList.add('flash'); setTimeout(()=>li.classList.remove('flash'), 1200);
 }
-window.onBack = function(){ if(document.getElementById('modal').style.display==='flex'){ closeModal(); return; } goBack(); };
+window.onBack = function(){ if(window._sms){ toast('문자를 보내는 중입니다. 그만두려면 [멈추기]'); return; } if(document.getElementById('modal').style.display==='flex'){ closeModal(); return; } goBack(); };
 const $v = () => document.getElementById('view');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function setTitle(t){ document.getElementById('title').textContent = t; }
@@ -575,9 +602,14 @@ function home(){
   $v().innerHTML = `
     <div class="mefield">${meField('name','내 이름')}${meField('title','내 직책')}</div>
     <div class="kinds home" style="margin-top:14px">   <!-- 2.3.0: 한 줄에 두 개 — 이관고객 · 밸류업 / 리쿠르팅 (지시) -->
-      <button class="kind tr" onclick="show(()=>list('tr'))">이관고객<small>${n('tr')}명</small></button>
-      <button class="kind vu" onclick="show(()=>list('vu'))">밸류업<small>${n('vu')}명</small></button>
-      <button class="kind rc" onclick="show(()=>list('rc'))">리쿠르팅<small>${n('rc')}명</small></button>
+      <button class="kind tr" onclick="show(()=>list('tr'))">${KINDS.tr}<small>${n('tr')}명</small></button>
+      <button class="kind ot" onclick="show(()=>list('ot'))">${KINDS.ot}<small>${n('ot')}명</small></button>
+      <button class="kind vu" onclick="show(()=>list('vu'))">${KINDS.vu}<small>${n('vu')}명</small></button>
+      <button class="kind ts" onclick="show(()=>list('ts'))">${KINDS.ts}<small>${n('ts')}명</small></button>
+      <button class="kind ss" onclick="show(()=>list('ss'))">${KINDS.ss}<small>${n('ss')}명</small></button>
+      <button class="kind js" onclick="show(()=>list('js'))">${KINDS.js}<small>${n('js')}명</small></button>
+      <button class="kind cl" onclick="show(()=>list('cl'))">${KINDS.cl}<small>${n('cl')}명</small></button>
+      <button class="kind rc" onclick="show(()=>list('rc'))">${KINDS.rc}<small>${n('rc')}명</small></button>
     </div>
     <div class="homebar">
       <button class="btn" onclick="show(()=>addForm())">고객 직접 추가</button>
@@ -713,15 +745,17 @@ function drawMonth(kind, m){
   const rows = customers.map((c,i)=>({...c,i})).filter(c=>c.kind===kind && (m==null || monthOf(c)===m) && matchQ(c,q));
   // 밸류업은 분류(캠페인)별 제목 아래에 이름을 모아 보여 준다
   // 2.0.8: 분류 제목 옆 [📇 모두 저장] — 그 분류 고객을 휴대폰 연락처에 한꺼번에 (앱만, 검색 중에는 숨김)
-  const bulk = !q && window.Android && Android.saveContacts;
+  // 2.3.1: [✉ 모두 문자] — 그 분류 고객 중 고른 사람에게 문자를 한꺼번에 (앱만, 웹판에는 없음)
+  const bulk = !q && window.Android && Android.saveContacts, bsms = !q && window.Android && Android.sendSmsBulk;
   window._secs = [];
-  const secBtn = (g, cs) => { if(!bulk) return ''; window._secs.push(cs.map(c=>c.i));
-    return `<button class="secbtn" onclick="event.stopPropagation();bulkContacts(${window._secs.length-1}, ${esc(JSON.stringify(g))})">📇 모두 저장</button>`; };
+  const secBtn = (g, cs) => { if(!bulk && !bsms) return ''; window._secs.push(cs.map(c=>c.i)); const si = window._secs.length-1, gj = esc(JSON.stringify(g));
+    return (bsms ? `<button class="secbtn" onclick="event.stopPropagation();bulkSms(${si}, ${gj})">✉ 모두 문자</button>` : '') +
+      (bulk ? `<button class="secbtn" onclick="event.stopPropagation();bulkContacts(${si}, ${gj})">📇 모두 저장</button>` : ''); };
   if(rows.some(groupOf)){   // 2.0.1: 리쿠르팅도 분류(리쿠·DB·상생·잡사…)별로, 2.0.6: 이관도 본사관심·해촉FC별로
     document.getElementById('names').innerHTML = rows.length ? groupCounts(rows).map(([g,n])=>{
       const cs = rows.filter(c=>(groupOf(c)||'분류 없음')===g).sort(byName);
       return `<li class="sec"><span class="nm">${esc(g)}</span>${secBtn(g, cs)}<span class="tail">${n}명</span></li>` + rowsHtml(cs); }).join('') : rowsHtml([]);
-  } else document.getElementById('names').innerHTML = (rows.length && bulk ? `<li class="sec"><span class="nm">전체</span>${secBtn(m==null ? KINDS[kind] : monthLabel(m), rows)}<span class="tail">${rows.length}명</span></li>` : '') + rowsHtml(rows.sort(byName));
+  } else document.getElementById('names').innerHTML = (rows.length && (bulk || bsms) ? `<li class="sec"><span class="nm">전체</span>${secBtn(m==null ? KINDS[kind] : monthLabel(m), rows)}<span class="tail">${rows.length}명</span></li>` : '') + rowsHtml(rows.sort(byName));
 }
 // ---------- 연락처 한꺼번에 저장 (2.0.8, 2026-10-14 지시: "A로 해주고 분류별로 저장되게 해줘") ----------
 // 같은 번호가 휴대폰 연락처에 이미 있으면 건너뛰고(손대지 않음), 끝나면 이미 있던 사람을 '고객 이름 → 연락처 이름'으로 보여 준다.
@@ -758,7 +792,7 @@ function rowsHtml(rows){
   return rows.length ? rows.map(c=>`
     <li data-i="${c.i}" onclick="openDetail(${c.i})"><span class="nm">${esc(c.name)}${info(c)?`<span class="info"> / ${esc(info(c))}</span>`:''}</span>
       ${c.csaved?`<span class="st" title="연락처 저장">📇</span>`:''}${recMark(c)?`<span class="st">${recMark(c)}</span>`:''}
-      ${c.sent?`<span class="sent">✓ ${esc(c.sent.slice(5,10).replace('-','/'))}</span>`:''}
+      ${c.sunk?`<span class="sfail">❓ 확인 필요</span>`:c.sfail?`<span class="sfail">⚠ 실패</span>`:c.sent?`<span class="sent">✓ ${esc(c.sent.slice(5,10).replace('-','/'))}</span>`:''}
       <span class="tail">${esc(c.phone.slice(-4))}</span></li>`).join('') : '<li class="empty">고객이 없습니다. 첫 화면의 [명단 불러오기]로 엑셀을 불러오세요.</li>';
 }
 
@@ -777,6 +811,8 @@ function detail(i){
   $v().innerHTML = `
     <div class="card"><h2>${esc(c.name)}<span class="tag ${c.kind}">${KINDS[c.kind]}</span></h2>
       <div class="meta">${esc(fmtPhone(c.phone))}${c.sent?' · 보낸 날: '+esc(c.sent):''}</div>
+      ${c.sunk?`<div class="warn">❓ 한꺼번에 보내기 중 휴대폰 응답이 없었습니다(${esc(c.sunk)}). 문자 앱 보낸 함에서 확인해 주세요.
+        <div class="pickbar" style="margin:8px 0 0"><button onclick="markSunk(${i}, true)">보냈음</button><button onclick="markSunk(${i}, false)">안 보냄</button></div></div>`:''}
       ${info(c)?`<div class="meta">${esc(info(c))}</div>`:''}
       ${monthOf(c)||groupOf(c)?`<div class="meta">${esc([monthOf(c)?monthLabel(monthOf(c)):'', groupOf(c)].filter(Boolean).join(' · '))}</div>`:''}</div>
     <div class="card"><div class="meta" style="margin-bottom:8px">보낼 문자</div><div class="preview">${esc(letterFor(c))}</div></div>
@@ -794,8 +830,9 @@ function detail(i){
 // 기록은 연락처 번호별로 따로 둔다 (명단을 '새로 넣기'로 다시 불러와도 남게)
 // 부재중: 1·2·3시간 뒤 또는 정한 시각에 '다시 전화' 휴대폰 알림 (고객마다 하나, 새로 걸면 바뀜. 통화완료를 적으면 꺼짐)
 // 약속: 날짜·시간·장소 → [저장] [캘린더] [문자] 버튼을 따로 누른다 (1.16.0, 그 전엔 저장 → 캘린더 → 문자가 이어졌음)
-let records = load('records', {});   // 번호 → [{type:'miss'|'call'|'appt', at:'yyyy-mm-dd hh:mm', remindAt:밀리초, off, memo, date:'yyyy-mm-dd', time:'hh:mm', place}]
-const RN = {miss:'부재중', call:'통화완료', appt:'약속'}, RI = {miss:'📵', call:'✅', appt:'📅'};
+let records = load('records', {});   // 번호 → [{type:'miss'|'call'|'appt'|'no', at:'yyyy-mm-dd hh:mm', remindAt:밀리초, off, memo, date:'yyyy-mm-dd', time:'hh:mm', place}]
+const RN = {miss:'부재중', call:'통화완료', appt:'약속', re:'재접촉', no:'거절', sv:'설문링크', pre:'사전안내', day:'당일안내'}, RI = {miss:'📵', call:'✅', appt:'📅', re:'💬', no:'🚫', sv:'📋', pre:'📨', day:'📢'};   // 거절 2.3.5, 재접촉 2.3.6, 설문링크·사전안내·당일안내 2.4.0
+const MSG_RECS = ['re','sv','pre','day'];   // 문자를 보내는 기록 (보낸 문자 저장, [다시 보내기])
 const REC = Object.fromEntries(Object.keys(RN).map(k=>[k, RI[k]+' '+RN[k]]));
 // 리쿠르팅 (2.0.3, 2026-10-13 지시): 약속 대신 CIS · TS. 기록은 약속(appt)과 같고 iv:'cis'|'ts'를 붙인다
 // 문구의 {면접관} 자리: CIS = 부지점장님, TS = 본부장님. 리쿠르팅은 장소·링크를 쓰지 않는다
@@ -820,17 +857,25 @@ function recordCard(i){
   const c = customers[i], p = pendingRemind(c);
   const hist = recsOf(c).map((r,k)=>({...r,k})).reverse();
   return `<div class="card" style="margin-top:14px"><div class="meta" style="margin-bottom:8px">기록</div>
-    <div class="rec3${c.kind==='rc' ? ' four' : ''}"><button class="btn miss" onclick="recMiss(${i})">부재중</button>
+    ${isMsgKind(c.kind) ? `<div class="rec3 five"><button class="btn miss" onclick="recMiss(${i})">부재중</button>
+      <button class="btn done" onclick="recCall(${i})">통화완료</button>
+      <button class="btn sv" onclick="recMsg(${i},'sv')">설문링크</button>
+      <button class="btn pre" onclick="recMsg(${i},'pre')">사전안내</button>
+      <button class="btn day" onclick="recMsg(${i},'day')">당일안내</button></div>` :
+    `<div class="rec3${c.kind==='rc' ? ' six' : ' five'}"><button class="btn miss" onclick="recMiss(${i})">부재중</button>
       <button class="btn done" onclick="recCall(${i})">통화완료</button>
       ${c.kind==='rc' ? `<button class="btn appt" onclick="show(()=>apptForm(${i},true,'cis'))">CIS</button>
       <button class="btn ts" onclick="show(()=>apptForm(${i},true,'ts'))">TS</button>`
-      : `<button class="btn appt" onclick="show(()=>apptForm(${i},true))">약속</button>`}</div>
+      : `<button class="btn appt" onclick="show(()=>apptForm(${i},true))">약속</button>`}
+      <button class="btn re" onclick="recRe(${i})">재접촉</button>
+      <button class="btn no" onclick="recNo(${i})">거절</button></div>`}
     ${p?`<div class="remind"><span>⏰ ${esc(whenLabel(p.remindAt))}에 다시 전화 알림</span><button onclick="offRemind(${i})">알림 끄기</button></div>`:''}
     ${hist.length?`<ul class="hist">${hist.map(r=>`<li><span class="when">${esc(r.at.slice(5).replace('-','/'))}</span>${recLabel(r)}
       ${r.type==='miss' && r.remindAt?`<span class="meta"> · ⏰ ${esc(whenLabel(r.remindAt))}${r.off?' (꺼짐)':''}</span>`:''}
       ${r.type==='appt'?`<span class="memo">${esc(apptDate(r.date))} ${esc(apptTime(r.time))}${r.place?' · '+esc(r.place):''}${r.link?'<br>🔗 '+esc(r.link):''}</span>`:''}
       ${r.memo?`<span class="memo">${esc(r.memo)}</span>`:''}
-      <div class="acts">${r.type==='appt'?`<button onclick="apptCal(${i},${r.k})">캘린더</button><button onclick="apptSms(${i},${r.k})">약속 문자</button>`:''}
+      ${MSG_RECS.includes(r.type) && r.msg?`<span class="memo">${esc(r.msg.length>60 ? r.msg.slice(0,60)+'…' : r.msg)}${r.photos?` · 🖼 사진 ${r.photos}장`:''}</span>`:''}
+      <div class="acts">${r.type==='appt'?`<button onclick="apptCal(${i},${r.k})">캘린더</button><button onclick="apptSms(${i},${r.k})">약속 문자</button>`:''}${MSG_RECS.includes(r.type)?`<button onclick="reSms(${i},${r.k})">다시 보내기</button>`:''}
         <button class="x" onclick="delRec(${i},${r.k})">지우기</button></div></li>`).join('')}</ul>`
       :'<p class="note" style="margin:10px 0 0">아직 기록이 없습니다.</p>'}</div>`;
 }
@@ -875,6 +920,63 @@ function recCall(i){
         if(had) offRemind(i, true);
         toast('통화완료로 적었습니다' + (had ? ' · 다시 전화 알림은 껐습니다' : '')); detail(i); },true],['취소']]);
 }
+// 거절 (2.3.5, 2026-11-05 지시: "약속에 관한 기록 남길 때 기록에 거절도 추가해줘"): 이유 메모(선택), 다시 전화 알림은 끔
+function recNo(i){
+  askForm('거절로 적습니다. 이유 메모 (적지 않아도 됩니다)', `<textarea id="m_memo" placeholder="예: 보험 정리 중이라 필요 없다고 하심"></textarea>`,
+    [['저장',()=>{ const c = customers[i], had = pendingRemind(c);
+        addRec(c, {type:'no', memo:document.getElementById('m_memo').value.trim()});
+        if(had) offRemind(i, true);
+        toast('거절로 적었습니다' + (had ? ' · 다시 전화 알림은 껐습니다' : '')); detail(i); },true],['취소']]);
+}
+// 재접촉 (2.3.6, 2026-11-11 지시: "기록에 부재중 통화완료 약속 재접촉, 재접촉은 문자 보내는 기능으로"):
+// 그 고객 문구의 [재접촉] 칸으로 채운 문자를 보여 주고(이 고객만 고칠 수 있음) → [문자 보내기] = 기록 💬 재접촉 + 문자 앱 열기
+function reText(c){ const t = tplOf(keyFor(c)); return composeTpl({...t, body:t.re ?? DEFAULT_RE}, c.name); }
+function recRe(i){
+  const c = customers[i];
+  askForm('재접촉 문자를 보냅니다. 이 고객에게만 고칠 수 있습니다.', `<textarea id="m_msg" style="min-height:150px">${esc(reText(c))}</textarea>`,
+    [['문자 보내기',()=>{ const msg = document.getElementById('m_msg').value.trim(); if(!msg){ toast('보낼 문자가 비어 있습니다'); return; }
+        addRec(c, {type:'re', msg});
+        const ok = window.Android ? Android.openSms(c.phone, msg) : (toast(msg), true);
+        toast(ok ? '재접촉으로 적었습니다' : '재접촉으로 적었지만 문자 앱을 열지 못했습니다'); detail(i); },true],['취소']]);
+}
+function reSms(i, k){
+  const c = customers[i], r = recsOf(c)[k]; if(!r) return;
+  if(r.type==='pre' && r.photos && photosOf(keyFor(c)).length){ sendWithPhotos(c, r.msg); return; }   // 2.4.0 사전안내는 사진도 다시
+  const ok = window.Android ? Android.openSms(c.phone, r.msg || reText(c)) : (toast(r.msg || reText(c)), true);
+  if(!ok) toast('문자 앱을 열지 못했습니다');
+}
+// ---------- 설문링크 · 사전안내 · 당일안내 (2.4.0, 2026-12-03 지시: 상생 · 커리어랩) ----------
+// 재접촉처럼 그 고객 문구의 칸(sv/pre/day)으로 채운 문자를 띄우고(이 고객만 고칠 수 있음) [문자 보내기] = 기록 + 문자 앱 열기.
+// 사전안내는 [문자 문구]에서 올려 둔 사진을 함께 보낸다: 안드로이드 앱이 기본 문자 앱을 사진·문구·받는 사람이 채워진 채로 연다 (MMS, 전송은 사용자)
+function msgText(c, t){ const p = tplOf(keyFor(c)); return composeTpl({...p, body:p[t] ?? ''}, c.name); }
+// 사진은 앱 안(files/mms/<문구키>_pre/)에 두고, 목록은 화면 쪽에 따로 적어 둔다 (지운 파일이 목록에 남지 않게 앱에서 다시 읽음)
+function photosOf(key){ if(!(window.Android && Android.listPhotos)) return []; try{ return JSON.parse(Android.listPhotos(photoSlot(key))) || []; }catch(e){ return []; } }
+const photoSlot = key => key.replace(/[^\w가-힣]/g,'_') + '_pre';
+function sendWithPhotos(c, msg){
+  const ok = Android.openMms(c.phone, msg, photoSlot(keyFor(c)));
+  if(ok) return true;
+  toast('사진을 붙여 문자 앱을 열지 못했습니다. 문구만 보냅니다');
+  return Android.openSms(c.phone, msg);
+}
+function recMsg(i, t){
+  const c = customers[i], n = t==='pre' ? photosOf(keyFor(c)).length : 0;
+  const note = t==='pre' ? (n ? ` 사진 ${n}장을 함께 붙입니다.` : (window.Android && Android.openMms ? ' (올려 둔 사진이 없어 문구만 보냅니다. 사진은 [문자 문구] > 사전안내에서 올립니다.)' : ' (아이폰은 사진을 직접 붙여 주세요.)')) : '';
+  askForm(`${RN[t]} 문자를 보냅니다. 이 고객에게만 고칠 수 있습니다.${note}`, `<textarea id="m_msg" style="min-height:150px">${esc(msgText(c, t))}</textarea>`,
+    [['문자 보내기',()=>{ const msg = document.getElementById('m_msg').value.trim(); if(!msg){ toast('보낼 문자가 비어 있습니다'); return; }
+        addRec(c, n ? {type:t, msg, photos:n} : {type:t, msg});
+        const ok = n ? sendWithPhotos(c, msg) : window.Android ? Android.openSms(c.phone, msg) : (toast(msg), true);
+        toast(ok ? `${RN[t]}로 적었습니다` : `${RN[t]}로 적었지만 문자 앱을 열지 못했습니다`); detail(i); },true],['취소']]);
+}
+// 사전안내 사진 관리 (문구 편집 화면): [사진 추가] → 휴대폰 사진 고르기(여러 장) → 앱 안에 복사. ✕로 지움
+function drawPhotos(){
+  const box = document.getElementById('t_photos'); if(!box) return;
+  const slot = photoSlot(window._tplKey), list = photosOf(window._tplKey);
+  box.innerHTML = list.map(n=>`<div class="ph"><img src="content://com.hanho.jupiter.files/${encodeURIComponent(slot)}/${encodeURIComponent(n)}" alt=""><button onclick="delPhoto(${esc(JSON.stringify(n))})">✕</button></div>`).join('')
+    || '<p class="note" style="margin:0">올린 사진이 없습니다.</p>';
+}
+function addPhotos(){ if(!(window.Android && Android.pickPhotos)){ toast('안드로이드 앱에서만 사진을 올릴 수 있습니다'); return; } Android.pickPhotos(photoSlot(window._tplKey)); }
+window.onPhotosAdded = function(n){ drawPhotos(); toast(n ? `사진 ${n}장을 올렸습니다` : '사진을 올리지 못했습니다'); };
+function delPhoto(n){ ask('이 사진을 지울까요?', [['지우기',()=>{ Android.deletePhoto(photoSlot(window._tplKey), n); drawPhotos(); },true],['취소']]); }
 function delRec(i, k){
   const c = customers[i], r = recsOf(c)[k]; if(!r) return;
   ask(`${recName(r)} 기록(${r.at.slice(5).replace('-','/')})을 지울까요?`, [['지우기',()=>{
@@ -1011,7 +1113,7 @@ function cfPart(k, c){
   if(k==='name') return c.name || '';
   if(k==='year') return c.year ? String(c.year).slice(2) : '';
   if(k==='region') return c.region || '';
-  if(k==='kind') return c.kind==='ba' ? '보장분석' : c.kind==='tr' ? '이관' : c.kind==='rc' ? (groupOf(c) || '리쿠르팅') : '밸류업';   // 2.0.1: 리쿠르팅은 분류(리쿠/DB/상생/잡사/직접 입력)
+  if(k==='kind') return ['ot','ts','js'].includes(c.kind) ? KINDS[c.kind] : c.kind==='ss' ? '상생' : c.kind==='cl' ? '커리어랩' : c.kind==='ba' ? '보장분석' : c.kind==='tr' ? '이관' : c.kind==='rc' ? (groupOf(c) || '리쿠르팅') : '밸류업';   // 2.0.1: 리쿠르팅은 분류(리쿠/DB/상생/잡사/직접 입력)
   return '';
 }
 function buildContactName(slots, c){
@@ -1062,7 +1164,7 @@ function cfPreview(){ const f = window._cf; document.getElementById('cf_prev').t
 function saveCf(){ contactFmt = {mode:window._cf.mode, slots:[...window._cf.slots]}; save('contactFmt', contactFmt); toast('연락처 이름 양식을 저장했습니다'); goBack(); }
 function contactNotes(c){
   const x = String(monthOf(c)).match(/^(\d{4})-(\d{1,2})$/);
-  return [x?`유입월: ${x[1]}년 ${+x[2]}월`:'', c.kind!=='rc' && groupOf(c)?`구분: ${groupOf(c)}`:'', c.kind==='rc'?'구분: 리쿠르팅':'', c.kind==='ba'?'구분: 광고DB 보장분석':''].filter(Boolean).join('\n');
+  return [x?`유입월: ${x[1]}년 ${+x[2]}월`:'', c.kind!=='rc' && groupOf(c)?`구분: ${groupOf(c)}`:'', c.kind==='rc'?'구분: 리쿠르팅':'', c.kind==='ot'?'구분: 타이관':'', isMsgKind(c.kind)?'구분: '+KINDS[c.kind]:'', c.kind==='ba'?'구분: 광고DB 보장분석':''].filter(Boolean).join('\n');
 }
 function saveContact(i){
   const c = customers[i];
@@ -1079,16 +1181,109 @@ function sendTo(i){
   const c = customers[i];
   const ok = window.Android ? Android.openSms(c.phone, letterFor(c)) : (location.href='sms:'+c.phone, true);
   if(!ok){ toast('문자 앱을 열지 못했습니다'); return; }
-  c.sent = now(); save('customers', customers);
+  c.sent = now(); delete c.sfail; delete c.sunk; save('customers', customers);
   const log = load('sentLog', []); log.push({at:c.sent, kind:c.kind, name:c.name, phone:c.phone}); save('sentLog', log.slice(-2000));
-  setTimeout(()=>detail(i), 300);   // 보낸 날 표시
+  setTimeout(()=>{ if(curRoute[0]==='detail' && stack.length>1) goBack(); else detail(i); }, 300);   // 2.3.4: 돌아오면 고객 목록 (✓ 보낸 날 표시)
+}
+
+// ---------- 문자 한꺼번에 보내기 (2.3.1, 2026-10-26 지시: "버튼 하나 누르면 여러 명 고객에게 한 번에", 2번 방식 = 앱이 직접 발송) ----------
+// 목록 분류 제목 [✉ 모두 문자] → ① 받을 사람 고르기(아직 안 보낸 사람만 미리 체크) → ② 받는 사람 수·첫 고객 문구 미리보기 → [전송]
+// 2026-10-26 지시: '문구 같은 거 수정 없이 그냥 기능만' → 동의 확인칸·야간 차단·주의 안내 모두 뺌
+// → 앱이 고객마다 그 고객 이름이 든 문구를 한 통씩 보낸다(SMS_GAP초 간격). 보낸 사람은 ✓ 날짜, 실패한 사람은 ⚠ 실패.
+// 문구는 한 명씩 보낼 때와 같다(letterFor). 보낸 문자는 휴대폰 문자 앱의 보낸 함에도 남는다
+const SMS_GAP = 3;
+const okPhone = p => /^01\d{8,9}$/.test(String(p||''));
+function bulkSms(si, g){
+  if(Android.smsBusy && Android.smsBusy()){ toast('문자를 보내는 중입니다'); return; }
+  const all = (window._secs[si] || []).filter(i=>customers[i]);
+  if(!all.length){ toast('고객이 없습니다'); return; }
+  const li = all.map(i=>{ const c = customers[i], bad = !okPhone(c.phone);
+    return `<li><input type="checkbox" class="bsck" value="${i}" ${!bad && !c.sent && !c.sunk ? 'checked' : ''} ${bad ? 'disabled' : ''}>
+      <span class="nm">${esc(c.name)}<span class="sub">${bad ? '휴대폰 번호가 아님' : c.sunk ? '❓ 보냄 여부 확인 필요 (문자 앱 보낸 함 확인)' : c.sent ? '보낸 날 ' + esc(c.sent.slice(5,16).replace('-','/')) : c.sfail ? '지난번 실패' : '아직 안 보냄'}</span></span>
+      <span class="tail">${esc(c.phone.slice(-4))}</span></li>`; }).join('');
+  askForm(`${g} · 문자 받을 사람을 고르세요`,
+    `<div class="pickbar"><button onclick="bsAll(true)">모두 고르기</button><button onclick="bsAll(false)">모두 빼기</button><span class="meta" id="bsN" style="margin-left:auto;align-self:center"></span></div>
+     <ul class="names pickl" style="max-height:48vh;overflow:auto;margin:0" onchange="bsCount()">${li}</ul>`,
+    [['다음', ()=>bulkSmsConfirm(g), true], ['취소']]);
+  bsCount();
+}
+function bsPicked(){ return [...document.querySelectorAll('.bsck')].filter(x=>x.checked && !x.disabled).map(x=>+x.value); }
+function bsAll(on){ document.querySelectorAll('.bsck').forEach(x=>{ if(!x.disabled) x.checked = on; }); bsCount(); }
+function bsCount(){ const e = document.getElementById('bsN'); if(e) e.textContent = `${bsPicked().length}명 고름`; }
+function bulkSmsConfirm(g){
+  const picked = bsPicked();
+  if(!picked.length){ toast('받을 사람을 고르지 않았습니다'); return; }
+  const first = customers[picked[0]], secs = picked.length * (SMS_GAP + 1);
+  const t = secs < 60 ? `${secs}초` : `${Math.ceil(secs/60)}분`;
+  askForm(`${g} ${picked.length}명에게 문자를 보냅니다`,
+    `<p class="meta" style="margin:10px 0 4px">첫 고객(${esc(first.name)}) 문자 미리보기 · 고객마다 이름이 바뀝니다</p>
+     <div class="card preview" style="max-height:30vh;overflow:auto;margin:0">${esc(letterFor(first))}</div>
+     <p class="meta" style="margin:8px 0 0">${SMS_GAP}초 간격으로 한 통씩 보냅니다 · 약 ${t} 걸림. 다 보낼 때까지 앱을 켜 두세요.</p>`,
+    [['전송', ()=>bulkSmsGo(picked, g), true], ['취소']]);
+}
+// '확인 필요' 정리: 보낸 함에 있으면 [보냈음] → ✓ (그때 날짜), 없으면 [안 보냄] → 표시를 지워 다음에 다시 보낼 수 있게
+function markSunk(i, sent){ const c = customers[i]; if(!c) return; if(sent) c.sent = c.sunk; delete c.sunk; save('customers', customers); detail(i); }
+function bulkSmsGo(picked, g){
+  window._sms = {g, total:picked.length, ok:0, fail:0, run:true, picked, done:[]};
+  smsBox(`${g} 문자 보내는 중… 0/${picked.length}`);
+  Android.sendSmsBulk(JSON.stringify(picked.map(i=>({i, phone:customers[i].phone, text:letterFor(customers[i])}))), SMS_GAP);
+}
+// 보내는 동안 창: 진행 숫자 + [멈추기] (뒤로 가기로 닫히지 않음)
+function smsBox(text){
+  document.getElementById('mText').textContent = text;
+  const b = document.getElementById('mBtns'); b.innerHTML = '';
+  const x = document.createElement('button'); x.className = 'btn'; x.textContent = '멈추기';
+  x.onclick = ()=>{ Android.stopSmsBulk(); x.disabled = true; x.textContent = '멈추는 중… (보내던 한 통은 끝까지)'; };
+  b.appendChild(x); document.getElementById('modal').style.display = 'flex';
+}
+window.onSmsProgress = function(r){
+  const s = window._sms; if(!r) return;
+  let i = r.i; if(!customers[i] || customers[i].phone !== r.phone) i = idxOf(r.phone);   // 보내는 사이 목록이 바뀐 때는 번호로 찾음
+  const c = customers[i];
+  // 응답 없음(unknown): 나중에 실제로 나갈 수 있어 '실패'로 두지 않고 '확인 필요' → 다음 [✉ 모두 문자]에서 미리 체크하지 않음 (같은 문자 두 번 방지)
+  if(c){ if(r.ok){ c.sent = now(); delete c.sfail; delete c.sunk; const log = load('sentLog', []); log.push({at:c.sent, kind:c.kind, name:c.name, phone:c.phone, bulk:true}); save('sentLog', log.slice(-2000)); }
+    else if(r.unknown){ c.sunk = now(); delete c.sfail; } else c.sfail = now(); save('customers', customers); }
+  if(s){ s.done.push(r.i); if(r.ok) s.ok++; else if(!r.unknown) s.fail++; if(s.run) document.getElementById('mText').textContent = `${s.g} 문자 보내는 중… ${r.n}/${r.total}\n보냄 ${s.ok} · 실패 ${s.fail}`; }
+};
+window.onSmsDone = function(r){
+  const s = window._sms || {}; window._sms = null; closeModal();
+  if(curRoute[0]==='month') drawMonth(curRoute[1], curRoute[2]);
+  // 2.3.2: 플레이스토어 밖에서 설치한 앱은 휴대폰이 문자 권한을 '제한된 설정'으로 막는다 → 앱 정보 화면에서 풀고 허용
+  // 2.3.3: 권한을 끝내 못 주는 휴대폰도 있어(휴대폰) → 권한 없이 문자 앱을 고객마다 차례로 열어 주는 방식으로 이어 보냄
+  if(!r || r.denied){ const p = s.picked || [];
+    ask('휴대폰이 문자 권한을 막고 있습니다.\n\n[문자 앱으로 차례로 보내기]: 고객마다 문자 앱이 문구가 채워진 채로 열립니다. 전송만 누르고 돌아오면 다음 고객이 나옵니다.\n\n[설정 열기]: 권한을 풀 수 있으면 ⋮ → [제한된 설정 허용] → 권한 > SMS 허용 뒤 다시 [✉ 모두 문자]',
+      [['문자 앱으로 차례로 보내기',()=>{ window._seq = {list:p, k:0, g:s.g||''}; setTimeout(seqNext, 50); },true],['설정 열기',()=>{ try{ Android.openAppSettings(); }catch(e){} }],['닫기']]); return; }
+  if(r.busy){ toast('문자를 보내는 중입니다'); return; }
+  const fail = r.fail || [], unk = r.unknown || [], rest = (s.picked || []).filter(i=>!(s.done || []).includes(i));   // 안 보낸 사람 (멈춤·응답 없음)
+  const head = (unk.length ? '휴대폰 응답이 없어 멈췄습니다. ' : r.stopped ? '멈췄습니다. ' : r.error ? '중간에 멈췄습니다: ' + r.error + '\n' : '다 보냈습니다. ') +
+    `보냄 ${r.sent||0}명` + (fail.length ? ` · 실패 ${fail.length}명` : '') + (unk.length ? ` · 확인 필요 ${unk.length}명` : '') + (rest.length ? ` · 안 보냄 ${rest.length}명` : '');
+  if(!fail.length && !rest.length && !unk.length){ ask(head, [['확인',null,true]]); return; }
+  const li = (i, t) => customers[i] ? `<li onclick="closeModal();openDetail(${i})"><span class="nm">${esc(customers[i].name)}</span><span class="tail">${t}</span></li>` : '';
+  askForm(head, (unk.length ? `<div class="warn">'확인 필요' 고객은 문자가 나중에 나갔을 수 있습니다. 문자 앱 보낸 함에서 보냄 여부를 확인한 뒤 다시 보내세요. 고객 화면에서 [보냈음]/[안 보냄]으로 정리할 수 있습니다.</div>` : '') +
+    `<p class="meta" style="margin:10px 0 4px">실패·안 보낸 고객 (누르면 고객 화면. 안 보낸 고객은 목록에 ✓가 없어 다음 [✉ 모두 문자]에 다시 체크돼 있습니다)</p>
+    <ul class="names" style="max-height:45vh;overflow:auto;margin:0">${unk.map(i=>li(i, '❓ 확인 필요')).join('')}${fail.map(i=>li(i, '⚠ 실패')).join('')}${rest.map(i=>li(i, '안 보냄')).join('')}</ul>`, [['확인',null,true]]);
+};
+// 2.3.3: 권한 없이 차례로 보내기 — 고객마다 문자 앱을 열고(전송은 사용자), 돌아오면 다음 고객
+function seqNext(){
+  const q = window._seq; if(!q) return;
+  while(q.k < q.list.length && !customers[q.list[q.k]]) q.k++;
+  if(q.k >= q.list.length){ window._seq = null; if(curRoute[0]==='month') drawMonth(curRoute[1], curRoute[2]); ask(`다 열었습니다 (${q.list.length}명)`, [['확인',null,true]]); return; }
+  const i = q.list[q.k], c = customers[i];
+  ask(`${q.g} 차례로 보내기 ${q.k+1}/${q.list.length}\n\n${c.name} (${c.phone.slice(-4)})`,
+    [['문자 앱 열기',()=>{ q.k++; const ok = Android.openSms(c.phone, letterFor(c));
+        if(ok){ c.sent = now(); delete c.sfail; delete c.sunk; save('customers', customers);
+          const log = load('sentLog', []); log.push({at:c.sent, kind:c.kind, name:c.name, phone:c.phone}); save('sentLog', log.slice(-2000)); }
+        else toast('문자 앱을 열지 못했습니다');
+        setTimeout(seqNext, 400); },true],
+     ['건너뛰기',()=>{ q.k++; setTimeout(seqNext, 50); }],
+     ['그만',()=>{ window._seq = null; if(curRoute[0]==='month') drawMonth(curRoute[1], curRoute[2]); }]]);
 }
 function removeCustomer(i){
   ask(`${customers[i].name} 고객을 명단에서 뺄까요?`, [['빼기',()=>{ offRemind(i, true); customers.splice(i,1); save('customers',customers); window._lastIdx = null; stack.pop(); goBack(); toast('명단에서 뺐습니다'); },true],['취소']]);
 }
 
 // ---------- 문자 문구 (1.4.0): 이관고객 / 밸류업(기본 + 분류별) → 호칭 · 머리말 · 본문 · 마무리 (+ 1.7.0 약속 칸) ----------
-function tplTitle(key){ return key==='tr' ? '이관고객 문자' : key==='rc' ? '리쿠르팅 문자' : key==='ba' ? '보장분석 문자 (광고DB)' : key==='appt' ? '약속 문자' : key==='vu' ? '밸류업 기본 문자' : '밸류업 · ' + key.slice(3); }
+function tplTitle(key){ return ['ot','ts','js'].includes(key) ? KINDS[key]+' 문자' : key==='ss' ? '상생 문자' : key==='cl' ? '커리어랩 문자' : key==='tr' ? '이관고객 문자' : key==='rc' ? '리쿠르팅 문자' : key==='ba' ? '보장분석 문자 (광고DB)' : key==='appt' ? '약속 문자' : key==='vu' ? '밸류업 기본 문자' : '밸류업 · ' + key.slice(3); }
 const firstLine = key => composeText(key, '김주성').split('\n')[0];
 function editLetters(){
   curRoute = ['letters'];
@@ -1096,12 +1291,17 @@ function editLetters(){
   $v().innerHTML = `
     <p class="note" style="margin-top:0">고칠 문자를 고르세요.</p>
     <div class="kinds home three">
-      <button class="kind tr" onclick="show(()=>editTpl('tr'))">이관고객</button>
-      <button class="kind vu" onclick="show(vuTpls)">밸류업고객</button>
-      <button class="kind rc" onclick="show(()=>editTpl('rc'))">리쿠르팅</button>
+      <button class="kind tr" onclick="show(()=>editTpl('tr'))">${KINDS.tr}</button>
+      <button class="kind ot" onclick="show(()=>editTpl('ot'))">${KINDS.ot}</button>
+      <button class="kind vu" onclick="show(vuTpls)">밸류업</button>
+      <button class="kind ts" onclick="show(()=>editTpl('ts'))">${KINDS.ts}</button>
+      <button class="kind ss" onclick="show(()=>editTpl('ss'))">${KINDS.ss}</button>
+      <button class="kind js" onclick="show(()=>editTpl('js'))">${KINDS.js}</button>
+      <button class="kind cl" onclick="show(()=>editTpl('cl'))">${KINDS.cl}</button>
+      <button class="kind rc" onclick="show(()=>editTpl('rc'))">${KINDS.rc}</button>
     </div>
     ${window.noAd ? '' : `<button class="btn setbtn" style="border-top:5px solid var(--vu)" onclick="show(()=>editTpl('ba'))">광고DB · 보장분석 <small>신청자에게 보내는 첫 문자</small></button>`}
-    <p class="note">문구마다 [인사말] / [약속안내] 탭이 있습니다${window.noAd ? '' : ' (보장분석은 인사말만)'}. 날짜·시간·장소는 약속안내 탭에서 정하고, [약속] 화면에서 고객마다 다시 고칠 수 있습니다.</p>`;
+    <p class="note">문구마다 [인사말] / [약속안내] / [재접촉] 탭이 있습니다${window.noAd ? '' : ' (보장분석은 인사말만)'}. 날짜·시간·장소는 약속안내 탭에서 정하고, [약속] 화면에서 고객마다 다시 고칠 수 있습니다.</p>`;
 }
 // 밸류업 문구 칸 (1.14.0): 명단에 있는 분류 이름 + 문구를 따로 써 둔 이름 (가나다순). 고정 목록 없음
 function vuGroups(){
@@ -1143,7 +1343,8 @@ function editTpl(key){
     <label>호칭</label>
     <div class="namebar"><span class="lockname">🔒 고객 이름</span>${HONS.map(h=>`<button class="btn seg" id="hon_${h}" onclick="pickHon('${h}')">${h}</button>`).join('')}</div>
     <!-- 1.8.0: 인사말 / 약속안내 탭 (호칭은 두 탭이 같이 씀). 탭을 바꿔도 칸은 그대로 두고 숨기기만 해서 한 번에 저장 -->
-    <div class="tabs${key==='ba' ? ' hidden' : ''}"><button id="tab_g" onclick="tplTab('g')">${key==='rc' ? '접수' : '인사말'}</button><button id="tab_a" onclick="tplTab('a')">${key==='rc' ? '약속' : '약속안내'}</button></div>
+    ${isMsgKind(key) ? `<div class="tabs four"><button id="tab_g" onclick="tplTab('g')">인사말</button><button id="tab_s" onclick="tplTab('s')">설문링크</button><button id="tab_p" onclick="tplTab('p')">사전안내</button><button id="tab_d" onclick="tplTab('d')">당일안내</button></div>`
+    : `<div class="tabs${key==='ba' ? ' hidden' : ''}"><button id="tab_g" onclick="tplTab('g')">${key==='rc' ? '접수' : '인사말'}</button><button id="tab_a" onclick="tplTab('a')">${key==='rc' ? '약속' : '약속안내'}</button><button id="tab_r" onclick="tplTab('r')">재접촉</button></div>`}
     <div id="pane_g">
       <p class="note" style="margin:8px 0 0">문자는 ${key==='rc' ? '맨 위 <b>[보험설계사 채용 상담 접수 안내]</b> 다음 줄부터 ' : ''}<b>고객 이름 + 호칭, 머리말</b> / 본문 / 마무리 순서로 이어집니다.</p>
       <!-- 1.12.1: 고객님 이름·내 이름(이름 + 직책) 자리. 마지막으로 누른 칸에 넣는다 -->
@@ -1162,18 +1363,42 @@ function editTpl(key){
       <p class="note" style="margin:6px 0 0">${key==='rc' ? '{날짜} {시간} 자리에 약속 날짜·시간이, {면접관} 자리에 CIS는 부지점장님, TS는 본부장님이 들어갑니다.' : "{날짜} {시간} {장소} {링크} 자리에 약속 내용이 들어갑니다. 장소명이 없으면 '{장소}에서'는 빠지고, 링크는 {링크}가 없으면 맨 아래에 붙습니다."}</p>
       <div class="card" style="margin-top:10px"><div class="meta" style="margin-bottom:8px">${key==='rc' ? '약속' : '약속안내'} 미리보기 (예: 내일 오후 2시 · ${key==='rc' ? 'CIS 부지점장님' : '역삼역 스타벅스'})</div><div class="preview" id="t_aprev"></div><div class="count" id="t_acnt"></div></div>
     </div>
+    <!-- 2.3.6 재접촉 탭: 고객 화면 기록 [재접촉]에서 보내는 문자 -->
+    <div id="pane_r" class="hidden">
+      <p class="note" style="margin:8px 0 0">고객 화면 기록 [재접촉]에서 보내는 문자입니다. 호칭·머리말·마무리는 ${key==='rc' ? '접수' : '인사말'} 탭과 같고, 아래 칸이 본문 자리에 들어갑니다. 보내기 전에 고객마다 고칠 수 있습니다.</p>
+      <div class="chips" style="margin-top:10px">${chipBtns(CHIP_WHO, "'t_re'")}</div>
+      <textarea id="t_re" class="tbox" style="min-height:110px" placeholder="재접촉 문자&#10;예: 지난번에 연락드렸던 {내이름}입니다." oninput="tplPreview()">${esc(t.re ?? DEFAULT_RE)}</textarea>
+      <div class="card" style="margin-top:10px"><div class="meta" style="margin-bottom:8px">재접촉 미리보기 (예: 홍길동)</div><div class="preview" id="t_rprev"></div><div class="count" id="t_rcnt"></div></div>
+    </div>
+    ${isMsgKind(key) ? [['s','sv','설문링크','설문 안내와 링크&#10;예: 아래 설문에 응답 부탁드립니다. https://…'],['p','pre','사전안내','사전안내&#10;예: {내이름}입니다. 행사 안내드립니다.'],['d','day','당일안내','당일안내&#10;예: 오늘 행사 장소 안내드립니다.']].map(([x,f,label,ph])=>`
+    <!-- 2.4.0 ${label} 탭 (상생 · 커리어랩): 고객 화면 기록 [${label}]에서 보내는 문자 -->
+    <div id="pane_${x}" class="hidden">
+      <p class="note" style="margin:8px 0 0">고객 화면 기록 [${label}]에서 보내는 문자입니다. 호칭·머리말·마무리는 인사말 탭과 같고, 아래 칸이 본문 자리에 들어갑니다. 보내기 전에 고객마다 고칠 수 있습니다.</p>
+      <div class="chips" style="margin-top:10px">${chipBtns(CHIP_WHO, `'t_${f}'`)}</div>
+      <textarea id="t_${f}" class="tbox" style="min-height:130px" placeholder="${ph}" oninput="tplPreview()">${esc(t[f] ?? '')}</textarea>
+      ${f==='pre' ? `<label style="margin-top:14px">함께 보낼 사진</label>
+      <div class="photos" id="t_photos"></div>
+      <button class="btn" style="width:100%;margin-top:10px" onclick="addPhotos()">🖼 사진 추가 (여러 장 고르기)</button>
+      <p class="note" style="margin:6px 0 0">[사전안내]를 보내면 이 사진들이 문구와 함께 문자 앱에 붙어 열립니다(멀티메시지). 사진은 이 휴대폰 앱 안에만 저장됩니다.${window.Android && Android.pickPhotos ? '' : ' 아이폰(웹판)은 사진을 붙일 수 없어 문자 앱에서 직접 붙여 주세요.'}</p>` : ''}
+      <div class="card" style="margin-top:10px"><div class="meta" style="margin-bottom:8px">${label} 미리보기 (예: 홍길동)</div><div class="preview" id="t_${f}prev"></div><div class="count" id="t_${f}cnt"></div></div>
+    </div>`).join('') : ''}
     <button class="btn primary" style="width:100%" onclick="saveTpl()">저장</button>
     ${grp && own ? `<button class="btn" style="width:100%;margin-top:10px" onclick="resetTpl()">기본 문구로 되돌리기</button>` : ''}`;
   window._lastTa = 't_head';
   window._hon = t.hon;
   pickHon(t.hon);
-  tplTab(key==='ba' ? 'g' : window._tplTabKey===key && window._tplTab || 'g');   // 보장분석(2.2.0)은 약속안내 탭이 없다   // 같은 문구로 돌아오면 보던 탭 그대로 (리쿠르팅은 탭 이름이 접수 / 약속, 2.0.4)
+  const lastTab = window._tplTabKey===key && window._tplTab || 'g';
+  tplTab(key==='ba' ? 'g' : isMsgKind(key) !== 'spd'.includes(lastTab) && lastTab!=='g' ? 'g' : lastTab);   // 2.4.0: 상생·커리어랩은 g·s·p·d 탭만   // 보장분석(2.2.0)은 약속안내 탭이 없다   // 같은 문구로 돌아오면 보던 탭 그대로 (리쿠르팅은 탭 이름이 접수 / 약속, 2.0.4)
 }
 function tplTab(x){
   window._tplTab = x; window._tplTabKey = window._tplKey;
-  ['g','a'].forEach(k=>{ document.getElementById('tab_'+k).classList.toggle('on', k===x); document.getElementById('pane_'+k).classList.toggle('hidden', k!==x); });
+  ['g','a','r','s','p','d'].forEach(k=>{ const tb = document.getElementById('tab_'+k), pn = document.getElementById('pane_'+k);
+    if(tb) tb.classList.toggle('on', k===x); if(pn) pn.classList.toggle('hidden', k!==x); });
+  if(x==='p') drawPhotos();   // 2.4.0 사전안내 사진
 }
-function readTpl(){ const g = id => document.getElementById(id).value; return {hon:window._hon, head:g('t_head').trim(), body:g('t_body'), tail:g('t_tail'), appt:g('t_appt')}; }
+function readTpl(){ const g = id => document.getElementById(id).value; const t = {hon:window._hon, head:g('t_head').trim(), body:g('t_body'), tail:g('t_tail'), appt:g('t_appt'), re:g('t_re')};
+  ['sv','pre','day'].forEach(f=>{ if(document.getElementById('t_'+f)) t[f] = g('t_'+f); });   // 2.4.0 상생 · 커리어랩
+  return t; }
 // {날짜} 등 단추: 약속 칸의 커서 자리에 넣는다
 function insAppt(x, id){
   const a = document.getElementById(id || 't_appt'), s = a.selectionStart ?? a.value.length, e = a.selectionEnd ?? s;
@@ -1190,6 +1415,13 @@ function tplPreview(){
   const a = apptFill(composeTpl({...t, body:t.appt}, '김주성'), {date:`${d.getFullYear()}-${z2(d.getMonth()+1)}-${z2(d.getDate())}`, time:'14:00', place:window._tplKey==='rc' ? '' : '역삼역 스타벅스', link:'', iv:'cis'});
   document.getElementById('t_aprev').textContent = a;
   document.getElementById('t_acnt').textContent = a.length + '자' + (a.length>45 ? ' · 길어서 문자 앱이 장문(LMS)으로 보냅니다' : '');
+  const r = composeTpl({...t, body:t.re}, '홍길동');   // 2.3.6 재접촉
+  document.getElementById('t_rprev').textContent = r;
+  document.getElementById('t_rcnt').textContent = r.length + '자' + (r.length>45 ? ' · 길어서 문자 앱이 장문(LMS)으로 보냅니다' : '');
+  ['sv','pre','day'].forEach(f=>{ if(!document.getElementById('t_'+f)) return;   // 2.4.0 설문링크 · 사전안내 · 당일안내
+    const m = composeTpl({...t, body:t[f]}, '홍길동');
+    document.getElementById('t_'+f+'prev').textContent = m;
+    document.getElementById('t_'+f+'cnt').textContent = m.length + '자' + (m.length>45 ? ' · 길어서 문자 앱이 장문(LMS)으로 보냅니다' : ''); });
   document.getElementById('t_prev').textContent = s;
   document.getElementById('t_cnt').textContent = s.length + '자' + (s.length>45 ? ' · 길어서 문자 앱이 장문(LMS)으로 보냅니다' : '');
 }
@@ -1208,9 +1440,9 @@ function addForm(kind, month){
   $v().innerHTML = `
     <label>구분</label>
     <div class="row" style="margin-top:0">
-      <button class="btn seg" id="k_tr" onclick="pickKind('tr')">이관</button>
-      <button class="btn seg" id="k_vu" onclick="pickKind('vu')">밸류업</button>
-      <button class="btn seg" id="k_rc" onclick="pickKind('rc')">리쿠르팅</button></div>
+      <button class="btn seg" id="k_tr" onclick="pickKind('tr')">${KINDS.tr}</button><button class="btn seg" id="k_ot" onclick="pickKind('ot')">${KINDS.ot}</button><button class="btn seg" id="k_vu" onclick="pickKind('vu')">${KINDS.vu}</button><button class="btn seg" id="k_ts" onclick="pickKind('ts')">${KINDS.ts}</button></div>
+    <div class="row" style="margin-top:8px">   <!-- 2.5.0 -->
+      <button class="btn seg" id="k_ss" onclick="pickKind('ss')">${KINDS.ss}</button><button class="btn seg" id="k_js" onclick="pickKind('js')">${KINDS.js}</button><button class="btn seg" id="k_cl" onclick="pickKind('cl')">${KINDS.cl}</button><button class="btn seg" id="k_rc" onclick="pickKind('rc')">${KINDS.rc}</button></div>
     <label>월 (유입된 달)</label><input class="search" id="f_month" type="month" value="${esc(month)}">
     <label id="l_group">분류 <span class="meta" style="font-weight:400" id="l_group_note">(밸류업만: 있는 분류를 고르거나 새로 적기)</span></label>
     <div class="cschips hidden" id="rc_groups"></div>
@@ -1225,12 +1457,13 @@ function addForm(kind, month){
 // 분류: 밸류업은 고르거나 적기, 리쿠르팅은 단추 + 직접 입력, 이관은 본사관심 / 해촉FC 단추만 (2.0.7)
 function pickKind(k){
   const was = window._fKind;
-  window._fKind = k; ['tr','vu','rc'].forEach(x=>document.getElementById('k_'+x).classList.toggle('on', x===k));
+  window._fKind = k; Object.keys(KINDS).forEach(x=>document.getElementById('k_'+x).classList.toggle('on', x===k));
   const g = document.getElementById('f_group'), tr = k==='tr', rc = k==='rc', list = chipGroups(k);
   g.disabled = tr; if(was && was!==k) g.value = '';   // 이관은 단추로만 (칸은 고른 값만 보여 줌)
   g.placeholder = tr ? '위에서 고르기' : rc ? '직접 입력 (예: 지인소개)' : '고르거나 적기';
   if(list) g.removeAttribute('list'); else g.setAttribute('list', 'groups');   // 리쿠르팅·이관은 밸류업 분류 목록을 띄우지 않는다
-  document.getElementById('l_group_note').textContent = rc ? '(리쿠 · DB · 상생 · 잡사 중 고르거나 직접 입력)' : tr ? '(본사관심 · 해촉FC 중 고르기)' : '(밸류업: 있는 분류를 고르거나 새로 적기)';
+  document.getElementById('l_group_note').textContent = rc ? '(리쿠 · DB · 상생 · 잡사 중 고르거나 직접 입력)' : tr ? '(본사관심 · 해촉FC 중 고르기)' : isMsgKind(k) ? '(선택: 예) 12월 세미나 — 같은 이름끼리 묶여 보입니다)' : '(밸류업: 있는 분류를 고르거나 새로 적기)';
+  if(isMsgKind(k)) g.removeAttribute('list');
   const box = document.getElementById('rc_groups');
   box.innerHTML = list ? list.map(x=>`<button onclick="pickRcGroup('${x}')">${x}</button>`).join('') + (rc ? `<button onclick="pickRcGroup('')">직접 입력</button>` : '') : '';
   box.classList.toggle('hidden', !list);
@@ -1265,7 +1498,7 @@ function importList(){
 function downloadForm(){ if(window.Android && Android.saveForm) Android.saveForm(); else toast('휴대폰 앱에서만 받을 수 있습니다'); }
 // 성격 칸의 '그룹1'~'그룹10' → 1~10 (아니면 0)
 function groupNo(s){ const m = String(s||'').replace(/\s/g,'').match(/^그룹(\d{1,2})$/); const n = m ? +m[1] : 0; return n>=1 && n<=GROUP_MAX ? n : 0; }
-function kindOf(s){ s=String(s||''); if(/이관/.test(s)) return 'tr'; if(/리쿠|리크루|recruit/i.test(s)) return 'rc'; if(/밸류|벨류|value|퍼미션/i.test(s)) return 'vu'; return ''; }
+function kindOf(s){ s=String(s||''); if(/타\s*이관/.test(s)) return 'ot'; if(/태신/.test(s)) return 'ts'; if(/자생/.test(s)) return 'js'; /* 2.5.0 */ if(/이관/.test(s)) return 'tr'; if(/상생/.test(s)) return 'ss'; if(/커리어/.test(s)) return 'cl'; /* 2.4.0 */ if(/리쿠|리크루|recruit/i.test(s)) return 'rc'; if(/밸류|벨류|value|퍼미션/i.test(s)) return 'vu'; return ''; }
 function normPhone(s){ let d=String(s||'').replace(/\D/g,''); if(d.startsWith('82')) d='0'+d.slice(2); if(d.length===10 && d.startsWith('10')) d='0'+d; return d; }
 window.onImportError = e => toast('파일을 읽지 못했습니다: '+e);
 window.onImported = function(rows){
