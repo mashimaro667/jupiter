@@ -81,7 +81,7 @@
     whenBody(() => {
       addCss(); if(document.getElementById('syncBox')) return;
       const d = document.createElement('div'); d.id = 'syncBox';
-      d.innerHTML = `<form autocomplete="on"><h2>주피터 로그인</h2><p>${msg || '받으신 아이디와 비밀번호를 넣어 주세요.<br>입력한 자료는 휴대폰과 PC에 함께 저장됩니다.'}</p>
+      d.innerHTML = `<form autocomplete="on"><h2>주피터 로그인</h2>${msg ? `<p>${msg}</p>` : '<div style="height:12px"></div>'}
         <input name="id" placeholder="아이디" autocapitalize="off" autocomplete="username" required>
         <input name="pw" type="password" placeholder="비밀번호" autocomplete="current-password" required>
         <div class="err"></div><button>로그인</button><button type="button" class="alt">사용자 등록</button></form>`;
