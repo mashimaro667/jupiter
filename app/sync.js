@@ -92,15 +92,20 @@
         try{
           const {status, j} = await call('POST', '/login', {id: f.id.value.trim(), pw: f.pw.value});
           if(status !== 200){ err.textContent = j.error || '로그인하지 못했습니다'; return; }
-          const before = get(K.who);
+          // 2.6.4 (2026-12-16 지시: "test에 왜 고객정보가 있어, 정보 섞이는 거 아냐?"): 다른 계정·로그인 전 자료는 절대 묻지 않고 올리지 않는다
+          const before = get(K.who), hasLocal = Object.keys(snapshot()).length > 0;
+          if(hasLocal && before && before !== j.id) apply({});   // 다른 사람이 쓰던 자료 → 지우고 시작
           put(K.tok, j.token); put(K.who, j.id); if(j.admin) put(K.admin, '1'); else del(K.admin);
           const s = await call('GET', '/data');
           if(s.j && s.j.data){
-            const hasLocal = Object.keys(snapshot()).length > 0;
-            if(hasLocal && before !== j.id && !confirm('이 휴대폰에 있던 자료 대신 PC에 저장된 ' + j.name + '님 자료를 불러옵니다.\n(휴대폰에만 있던 자료는 사라집니다)')){ del(K.tok); err.textContent = ''; return; }
+            if(hasLocal && !before && !confirm('이 휴대폰에 로그인 전부터 있던 자료는 지우고, PC에 저장된 ' + j.name + '님 자료를 불러옵니다.')){ del(K.tok); del(K.who); err.textContent = ''; return; }
             apply(s.j.data); put(K.rev, String(s.j.rev)); del(K.dirty);
           } else {
-            put(K.rev, '0'); put(K.dirty, '1'); await push();   // PC에 처음: 이 휴대폰 자료를 올림
+            let up = before === j.id && Object.keys(snapshot()).length > 0;   // 같은 사람이 쓰던 자료만 그대로 올림
+            if(!before && hasLocal) up = confirm('이 휴대폰에 로그인 전부터 있던 자료가 있습니다.\n본인 자료라면 ' + j.name + '님 계정으로 옮길까요?\n\n[확인] 내 계정으로 옮기기\n[취소] 지우고 빈 계정으로 시작');
+            if(!up) apply({});
+            put(K.rev, '0');
+            if(up){ put(K.dirty, '1'); await push(); }
           }
           location.reload();
         }catch(x){ err.textContent = '연결되지 않습니다. 인터넷 연결을 확인해 주세요 (PC가 꺼져 있을 수도 있습니다)'; }
