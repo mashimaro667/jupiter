@@ -14,8 +14,8 @@
 <meta name="theme-color" content="#0b1026">
 <meta name="format-detection" content="telephone=no">
 <meta name="robots" content="noindex, nofollow">
-<script src="sync.js?v=2.7.1"></script>
-<script src="web.js?v=2.7.1"></script>
+<script src="sync.js?v=2.7.2"></script>
+<script src="web.js?v=2.7.2"></script>
 <style>
 /* 화면 모드: html 의 data-theme (light/dark) 로 바꾼다. 자동이면 휴대폰 설정을 따른다 (applyTheme) */
 :root{--bg:#f4f5f8;--card:#fff;--text:#1d2230;--sub:#6b7280;--line:#e5e7eb;--accent:#3b4a8c;--link:#3b4a8c;--accent2:#c08a2e;--ok:#1f8a4c;--tr:#3b4a8c;--vu:#b2721f;--rc:#2a8a74;--call:#2e9d5b;--miss:#c4483b;color-scheme:light}
@@ -39,6 +39,7 @@ main{padding:16px;max-width:760px;margin:0 auto}
 .kinds.three{grid-template-columns:1fr 1fr 1fr;gap:8px} .kinds.three .kind{padding:20px 6px;font-size:18px}   /* 2.0.1 고객관리: 이관고객 · 밸류업 · 리쿠르팅 */
 .row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
 .btn{flex:1;min-width:140px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;padding:14px;font-size:16px}
+.kedit{display:flex;flex-direction:column;gap:10px;margin:6px 0 4px} .krow{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 12px 10px} .khead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap} .khead b{font-size:18px} .khead small{opacity:.7} .kdot{width:12px;height:12px;border-radius:50%;display:inline-block;align-self:center} .kbtns{display:flex;gap:6px;margin-top:10px} .kbtns .btn{min-width:0;flex:1;padding:9px 4px;font-size:14px;white-space:nowrap} .kbtns .btn:disabled{opacity:.35}   /* 2.7.2 칸 편집 화면: 한 칸에 이름 줄 + 버튼 줄 */
 .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700;font-size:18px;padding:16px}
 .btn.primary.call{background:var(--call);border-color:var(--call)}
 /* 첫 화면 단추 줄 (1.10.0): 고객 직접 추가 2 : 명단 불러오기 2 : 양식 1 / 아래 줄 문자 문구 · 연락처 양식 반반 */
@@ -684,16 +685,16 @@ function kindEdit(){
   const MODE = {basic:'일반 (약속·재접촉)', msg:'행사 (설문·사전·당일 안내)', rc:'리쿠르팅 (CIS·TS)'};
   $v().innerHTML = `
     <p class="note" style="margin-top:0">고객관리 첫 화면에 보일 칸입니다. 고객이 있는 칸을 지우면 고객은 남고 아래 '숨긴 칸'에서 다시 보이게 할 수 있습니다.</p>
-    <ul class="list">${v.map((x,i)=>`<li style="display:flex;align-items:center;gap:6px"><span class="tag ${x.k}" style="margin:0">&nbsp;</span>
-      <span style="flex:1"><b>${esc(x.name)}</b> <small>${n(x.k)}명 · ${MODE[x.mode]}</small></span>
-      <button class="btn" ${i?'':'disabled'} onclick="kindMove('${x.k}',-1)">▲</button><button class="btn" ${i<v.length-1?'':'disabled'} onclick="kindMove('${x.k}',1)">▼</button>
-      <button class="btn" onclick="kindRename('${x.k}')">✏️</button><button class="btn" onclick="kindDel('${x.k}')">✕</button></li>`).join('')}</ul>
+    <div class="kedit">${v.map((x,i)=>`<div class="krow">
+      <div class="khead"><span class="kdot" style="background:${x.color}"></span><b>${esc(x.name)}</b><small>${n(x.k)}명 · ${MODE[x.mode]}</small></div>
+      <div class="kbtns"><button class="btn" ${i?'':'disabled'} onclick="kindMove('${x.k}',-1)">▲ 위로</button><button class="btn" ${i<v.length-1?'':'disabled'} onclick="kindMove('${x.k}',1)">▼ 아래로</button>
+      <button class="btn" onclick="kindRename('${x.k}')">✏️ 이름</button><button class="btn" onclick="kindDel('${x.k}')">✕ 지우기</button></div></div>`).join('')}</div>
     <label>새 칸 추가</label>
     <input class="search" id="kn_name" placeholder="칸 이름 (예: 소개고객)" maxlength="12">
     <div class="row" style="margin-top:8px"><button class="btn seg on" id="km_basic" onclick="kindMode('basic')">일반</button><button class="btn seg" id="km_msg" onclick="kindMode('msg')">행사 안내</button></div>
     <p class="note">일반: 부재중·통화완료·약속·재접촉·거절 기록 / 행사 안내: 부재중·통화완료·설문링크·사전안내·당일안내 기록</p>
     <button class="btn" style="width:100%" onclick="kindAdd()">＋ 추가</button>
-    ${hid.length ? `<label>숨긴 칸</label><ul class="list">${hid.map(x=>`<li style="display:flex;align-items:center;gap:6px"><span style="flex:1">${esc(x.name)} <small>${n(x.k)}명</small></span><button class="btn" onclick="kindShow('${x.k}')">다시 보이기</button></li>`).join('')}</ul>` : ''}`;
+    ${hid.length ? `<label>숨긴 칸</label><div class="kedit">${hid.map(x=>`<div class="krow"><div class="khead"><span class="kdot" style="background:${x.color}"></span><b>${esc(x.name)}</b><small>${n(x.k)}명</small></div><div class="kbtns"><button class="btn" onclick="kindShow('${x.k}')">다시 보이기</button></div></div>`).join('')}</div>` : ''}`;
   window._kMode = 'basic';
 }
 function kindSave(){ save('kindCfg', kindCfg); refreshKinds(); kindEdit(); }
