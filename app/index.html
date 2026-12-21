@@ -14,8 +14,8 @@
 <meta name="theme-color" content="#0b1026">
 <meta name="format-detection" content="telephone=no">
 <meta name="robots" content="noindex, nofollow">
-<script src="sync.js?v=2.6.4"></script>
-<script src="web.js?v=2.6.4"></script>
+<script src="sync.js?v=2.7.1"></script>
+<script src="web.js?v=2.7.1"></script>
 <style>
 /* 화면 모드: html 의 data-theme (light/dark) 로 바꾼다. 자동이면 휴대폰 설정을 따른다 (applyTheme) */
 :root{--bg:#f4f5f8;--card:#fff;--text:#1d2230;--sub:#6b7280;--line:#e5e7eb;--accent:#3b4a8c;--link:#3b4a8c;--accent2:#c08a2e;--ok:#1f8a4c;--tr:#3b4a8c;--vu:#b2721f;--rc:#2a8a74;--call:#2e9d5b;--miss:#c4483b;color-scheme:light}
@@ -197,6 +197,16 @@ const KIND_BASE = [
 const KIND_COLORS = ['#2f7fa8','#d07a2a','#3a9a6a','#b4457a','#6a4fb8','#c0392b','#16a085','#8e6c3a','#7a8597'];
 let kindCfg = load('kindCfg', null) || KIND_BASE.map(x=>({...x}));
 KIND_BASE.forEach(b=>{ if(!kindCfg.some(x=>x.k===b.k)) kindCfg.push({...b, hide:1}); });
+// 2.7.1 (2026-12-21 지시: '기존 항목을 지웠던데 앞으로 업데이트하더라도 기존 있는걸 지우지는 말고, 예전것 복구'):
+// 2.6.0 이전부터 쓰던 휴대폰(고객이나 문구가 있음)은 2.6.0이 숨긴 예전 칸(리쿠르팅·상생·커리어랩·태신·자생)을 한 번 다시 보이게 한다
+// 규칙: 앞으로 업데이트는 이미 쓰던 칸·고객·문구·기록을 지우거나 숨기지 않는다 (새 기본값은 처음 쓰는 휴대폰에만)
+try{
+  if(!localStorage.getItem('kindRestore271')){
+    const used = (JSON.parse(localStorage.getItem('customers')||'[]')||[]).length > 0 || !!localStorage.getItem('letters');
+    if(used){ kindCfg.forEach(x=>{ if(KIND_BASE.some(b=>b.k===x.k)) delete x.hide; }); localStorage.setItem('kindCfg', JSON.stringify(kindCfg)); }
+    localStorage.setItem('kindRestore271', '1');
+  }
+}catch(e){}
 const KINDS = {};
 const visKinds = () => kindCfg.filter(x=>!x.hide);
 const modeOf = k => (kindCfg.find(x=>x.k===k)||{}).mode;
@@ -299,7 +309,7 @@ function idxOf(phone){ return customers.findIndex(c=>c.phone===phone); }
 function routeFn(r){
   const [v,a,b] = r || [];
   if(v==='start') return start;
-  if(v==='cs') return csHome;
+  if(v==='cs' || v==='scan') return csHome;
   if(v==='csorder') return csOrderForm;
   if(v==='home') return home;
   if(v==='ad') return adHome;
@@ -535,6 +545,8 @@ function csHome(){
   const f = csF;
   const field = (k, ph, type='text', mode='') => `<input class="search in" id="cs_${k}" type="${type}" ${mode?`inputmode="${mode}"`:''} placeholder="${ph}" value="${esc(f[k])}" oninput="csSet('${k}', this.value)">`;
   $v().innerHTML = `
+    <div class="row" style="margin-bottom:10px"><button class="btn primary" style="min-width:0" onclick="scanStart('camera')">📷 명함·자료 찍기</button>
+      <button class="btn" style="min-width:0;flex:0 0 38%" onclick="scanStart('gallery')">🖼 사진에서</button></div>
     <div class="prev"><div class="meta">미리보기 · 저장될 이름</div><div class="nm" id="cs_pv"></div><div class="ph" id="cs_pvph"></div></div>
     <div class="card">
       <label style="margin-top:0">이모지</label>
@@ -565,6 +577,51 @@ function csHome(){
     ${csSaved.length ? `<ul class="names">${csSaved.slice(0,30).map((s,i)=>`<li><span class="nm">${esc(csName(s))}<span class="sub">${esc(csPhone(s.phone))} · ${esc(s.at)}</span></span>
       <span class="tail cslink"><button onclick="csRefill(${i})">다시</button><button onclick="csDel(${i})">✕</button></span></li>`).join('')}</ul>` : `<div class="empty">아직 저장한 연락처가 없습니다</div>`}`;
   csPreview();
+}
+// ---------- 찍어서 연락처 (2.7.0, 2026-12-18 지시: "카메라 기능 넣고 사진 찍으면 알아서 연락처 저장", 명함·자료 둘 다) ----------
+// 사진 → PC(윈도우 한국어 글자 인식, 사진은 PC 밖으로 안 나감)가 읽어 이름·번호·회사·직함·이메일을 골라 줌 → 확인 화면 → [모두 저장]은 휴대폰 연락처에 바로 저장
+// 이름은 위 연락처 저장 화면의 이모지·등급·기타를 그대로 붙인다(🏢D/김주성). 이미 있는 번호는 건너뜀
+let scanList = [], scanLines = [];
+function scanStart(mode){
+  if(!(window.Android && Android.scanContact)){ toast('휴대폰 앱에서만 됩니다'); return; }
+  Android.scanContact(mode);
+}
+window.onScanStatus = t => toast(t);
+window.onScanResult = function(r){
+  if(!r || r.error){ toast('읽지 못했습니다: ' + ((r && r.error) || '')); return; }
+  scanList = (r.contacts || []).map(c => ({...c, on: !!(c.phone)}));
+  scanLines = r.lines || [];
+  show(scanView);
+};
+function scanView(){
+  setTitle('찍은 연락처');
+  curRoute = ['scan'];
+  const sub = c => [c.company, c.title, c.email, c.tel].filter(Boolean).map(esc).join(' · ');
+  $v().innerHTML = scanList.length ? `
+    <p class="note" style="margin-top:0">${scanList.length}명을 찾았습니다. 틀린 글자만 고치고 [모두 저장]을 누르세요. 이름 앞에는 ${esc(csF.emoji||'')}${esc(csF.grade||'')} 가 붙습니다.</p>
+    ${scanList.map((c,i)=>`<div class="card" style="margin-bottom:8px">
+      <label style="margin-top:0;display:flex;align-items:center;gap:8px"><input type="checkbox" ${c.on?'checked':''} onchange="scanList[${i}].on=this.checked"> ${i+1}번 ${c.phone?'':'<small class="meta">휴대폰 없음</small>'}</label>
+      <div class="grid2"><div><input class="search in" placeholder="이름" value="${esc(c.name)}" oninput="scanList[${i}].name=this.value"></div>
+        <div><input class="search in" type="tel" inputmode="tel" placeholder="휴대폰" value="${esc(c.phone)}" oninput="scanList[${i}].phone=this.value"></div></div>
+      ${sub(c) ? `<div class="meta" style="margin-top:4px">${sub(c)}</div>` : ''}</div>`).join('')}
+    <div class="row"><button class="btn" style="flex:0 0 30%;min-width:0" onclick="goBack()">취소</button>
+      <button class="btn primary" style="min-width:0" onclick="scanSave()">모두 저장</button></div>
+    <details style="margin-top:14px"><summary class="meta">읽은 글자 전체 보기</summary><pre style="white-space:pre-wrap;font-size:13px">${esc(scanLines.join('\n'))}</pre></details>`
+  : `<div class="empty">사진에서 전화번호를 찾지 못했습니다.<br>글자가 잘 보이게 가까이, 밝은 곳에서 다시 찍어 주세요.</div>
+    <button class="btn primary" style="width:100%" onclick="goBack();setTimeout(()=>scanStart('camera'),300)">📷 다시 찍기</button>
+    ${scanLines.length ? `<details style="margin-top:14px"><summary class="meta">읽은 글자 전체 보기</summary><pre style="white-space:pre-wrap;font-size:13px">${esc(scanLines.join('\n'))}</pre></details>` : ''}`;
+}
+function scanSave(){
+  const d = new Date(), z = n=>String(n).padStart(2,'0'), at = `${d.getMonth()+1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`;
+  const pick = scanList.map((c,i)=>({...c, i})).filter(c => c.on);
+  if(!pick.length){ toast('저장할 사람을 골라 주세요'); return; }
+  const bad = pick.find(c => !String(c.name||'').trim() || String(c.phone||'').replace(/\D/g,'').length < 9);
+  if(bad){ toast(`${bad.i+1}번의 이름과 휴대폰을 확인해 주세요`); return; }
+  const arr = pick.map(c => ({ i: c.i, name: csName({...csF, name: c.name.trim(), year:'', region:''}), phone: csPhone(c.phone),
+    email: c.email || '', company: c.company || '', title: c.title || '',
+    note: ['찍어서 저장 ' + at, c.tel ? '회사 ' + c.tel : ''].filter(Boolean).join(' · ') }));
+  window._scanSave = arr;
+  Android.saveContacts(JSON.stringify(arr));
 }
 function csDraw(){ const y = window.scrollY; csHome(); window.scrollTo(0, y); }
 function csSet(k, v){
@@ -837,6 +894,17 @@ function bulkContacts(si, g){
       Android.saveContacts(JSON.stringify(todo.map(i=>{ const c = customers[i]; return {i, name: contactName(c), phone: fmtPhone(c.phone), note: contactNotes(c)}; }))); }, true], ['취소']]);
 }
 window.onContactsSaved = function(r){
+  if(window._scanSave){   // 2.7.0 찍어서 연락처
+    const a = window._scanSave; window._scanSave = null;
+    if(!r || r.denied){ toast('연락처 접근을 허용해야 저장할 수 있습니다'); return; }
+    if(r.error){ toast('저장하지 못했습니다: ' + r.error); return; }
+    const d = new Date(), z = n=>String(n).padStart(2,'0'), at = `${d.getMonth()+1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`;
+    r.saved.forEach(i => { const c = scanList[i]; if(c) csSaved.unshift({...csBlank(csF), name: c.name, phone: csPhone(c.phone), memo: [c.company, c.title].filter(Boolean).join(' '), at}); });
+    csSaved = csSaved.slice(0, 200); save('csSaved', csSaved);
+    toast(`새로 저장 ${r.saved.length}명` + (r.dup.length ? ` · 이미 있는 번호 ${r.dup.length}명(${r.dup.map(x=>x.name).join(', ')})` : '') + (r.fail.length ? ` · 실패 ${r.fail.length}명` : ''));
+    goBack(); setTimeout(()=>{ if(curRoute[0]==='cs') csDraw(); }, 200);
+    return;
+  }
   if(!r || r.denied){ toast('연락처 접근을 허용해야 저장할 수 있습니다'); return; }
   if(r.error){ toast('저장하지 못했습니다: ' + r.error); return; }
   const d = now().slice(0,10);
