@@ -14,8 +14,8 @@
 <meta name="theme-color" content="#0b1026">
 <meta name="format-detection" content="telephone=no">
 <meta name="robots" content="noindex, nofollow">
-<script src="sync.js?v=2.7.2"></script>
-<script src="web.js?v=2.7.2"></script>
+<script src="sync.js?v=2.7.3"></script>
+<script src="web.js?v=2.7.3"></script>
 <style>
 /* 화면 모드: html 의 data-theme (light/dark) 로 바꾼다. 자동이면 휴대폰 설정을 따른다 (applyTheme) */
 :root{--bg:#f4f5f8;--card:#fff;--text:#1d2230;--sub:#6b7280;--line:#e5e7eb;--accent:#3b4a8c;--link:#3b4a8c;--accent2:#c08a2e;--ok:#1f8a4c;--tr:#3b4a8c;--vu:#b2721f;--rc:#2a8a74;--call:#2e9d5b;--miss:#c4483b;color-scheme:light}
@@ -325,6 +325,7 @@ function routeFn(r){
   if(v==='vutpls') return vuTpls;
   if(v==='tpl' && typeof a==='string' && DEFAULT_TPL[baseOf(a)]) return ()=>editTpl(a);
   if(v==='add') return ()=>addForm(a, b);
+  if(v==='edit' && idxOf(a)>=0){ const i = idxOf(a); return ()=>editForm(i); }
   if((v==='detail' || v==='appt') && idxOf(a)>=0){ const i = idxOf(a); return v==='detail' ? ()=>detail(i) : ()=>apptForm(i, false, b); }
   return null;
 }
@@ -954,6 +955,7 @@ function detail(i){
     <div class="row"><button class="btn primary" onclick="sendTo(${i})">문자 보내기</button>
       <button class="btn primary call" onclick="callTo(${i})">전화 걸기</button></div>
     ${recordCard(i)}
+    <button class="btn" style="width:100%;margin-top:10px" onclick="show(()=>editForm(${i}))">✏️ 정보 수정 <small>(구분 · 분류 · 이름 · 번호 · 지역)</small></button>
     <button class="btn" style="width:100%;margin-top:10px;font-weight:700" onclick="saveContact(${i})">연락처 저장</button>
     <div class="meta" style="margin-top:6px;text-align:center">${esc(contactName(c))} · <a href="#" style="color:var(--link)" onclick="show(()=>contactFmtForm(${i}));return false">양식 ${contactFmt.mode==='manual'?'수동':'자동'} ›</a></div>
     <div class="row"><button class="btn" onclick="show(()=>editTpl(keyFor(customers[${i}])))">문자 문구 고치기</button>
@@ -1562,6 +1564,7 @@ function resetTpl(){
 // ---------- 고객 직접 추가: 구분 · 월 · 분류 · 이름 · 생년 · 지역 · 연락처 ----------
 function thisMonth(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
 function addForm(kind, month){
+  window._editIdx = null;
   curRoute = ['add', kind, month];
   setTitle('고객 추가');
   kind = kind && KINDS[kind] ? kind : (visKinds()[0]||{k:'tr'}).k; month = month || thisMonth();
@@ -1600,7 +1603,21 @@ function markRcGroup(){
   const v = document.getElementById('f_group').value.trim(), list = chipGroups(window._fKind) || [];
   document.querySelectorAll('#rc_groups button').forEach((b,i)=>b.classList.toggle('on', i<list.length ? b.textContent===v : !list.includes(v)));
 }
+// 고객 정보 수정 (2.7.3, 2026-12-21 지시: '이찬영 이한나를 분류를 바꿔야하는데 수정 기능이 없더라고'):
+// 고객 추가 화면을 그 고객 값으로 채워 연다. 구분(칸)·분류·월·이름·생년·지역·번호를 바꿀 수 있고, 기록·보낸 날·메모는 그대로 둔다
+function editForm(i){
+  const c = customers[i]; if(!c){ goBack(); return; }
+  addForm(c.kind, monthOf(c) || c.month || thisMonth());
+  window._editIdx = i;
+  curRoute = ['edit', c.phone];
+  setTitle('고객 정보 수정');
+  const set = (id, v) => { const e = document.getElementById(id); if(e) e.value = v || ''; };
+  set('f_month', normMonth(c.month||'') || thisMonth()); set('f_name', c.name); set('f_year', c.year); set('f_region', c.region); set('f_phone', fmtPhone(c.phone));
+  const g = document.getElementById('f_group'); if(g){ g.value = c.group || ''; markRcGroup(); }
+  const b = document.querySelector('.btn.primary[onclick="saveNew()"]'); if(b) b.textContent = '수정 저장';
+}
 function saveNew(){
+  if(window._editIdx != null) return saveEdit(window._editIdx);
   const val = id => document.getElementById(id).value.trim();
   const kind = window._fKind, name = val('f_name'), phone = normPhone(val('f_phone'));
   if(!name){ toast('이름을 적어 주세요'); return; }
@@ -1612,6 +1629,21 @@ function saveNew(){
   if(old>=0) ask(`같은 번호로 ${customers[old].name} 고객이 이미 있습니다. 새로 적은 내용으로 바꿀까요?`,
     [['바꾸기',()=>{ c.sent = customers[old].sent; customers[old] = c; put(old); },true],['취소']]);
   else { customers.push(c); put(customers.length-1); }
+}
+
+function saveEdit(i){
+  const val = id => document.getElementById(id).value.trim();
+  const old = customers[i]; if(!old){ goBack(); return; }
+  const name = val('f_name'), phone = normPhone(val('f_phone'));
+  if(!name){ toast('이름을 적어 주세요'); return; }
+  if(phone.length<10){ toast('연락처를 확인해 주세요'); return; }
+  const dup = customers.findIndex((x,k)=>k!==i && x.phone===phone);
+  if(dup>=0){ toast(`같은 번호로 ${customers[dup].name} 고객이 이미 있습니다`); return; }
+  const r = val('f_region');
+  const c = {...old, kind: window._fKind, name, phone, month: normMonth(val('f_month')), group: val('f_group'), year: birthYear(val('f_year')), region: shortRegion(r) || r};
+  if(phone !== old.phone && records[old.phone]){ records[phone] = (records[phone]||[]).concat(records[old.phone]); delete records[old.phone]; save('records', records); }   // 번호를 바꾸면 기록도 따라감
+  customers[i] = c; save('customers', customers);
+  window._editIdx = null; stack.pop(); stack.pop(); show(()=>detail(i)); toast('고객 정보를 고쳤습니다');
 }
 
 function importList(){
