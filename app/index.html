@@ -14,8 +14,8 @@
 <meta name="theme-color" content="#0b1026">
 <meta name="format-detection" content="telephone=no">
 <meta name="robots" content="noindex, nofollow">
-<script src="sync.js?v=2.7.3"></script>
-<script src="web.js?v=2.7.3"></script>
+<script src="sync.js?v=2.8.0"></script>
+<script src="web.js?v=2.8.0"></script>
 <style>
 /* 화면 모드: html 의 data-theme (light/dark) 로 바꾼다. 자동이면 휴대폰 설정을 따른다 (applyTheme) */
 :root{--bg:#f4f5f8;--card:#fff;--text:#1d2230;--sub:#6b7280;--line:#e5e7eb;--accent:#3b4a8c;--link:#3b4a8c;--accent2:#c08a2e;--ok:#1f8a4c;--tr:#3b4a8c;--vu:#b2721f;--rc:#2a8a74;--call:#2e9d5b;--miss:#c4483b;color-scheme:light}
@@ -39,6 +39,7 @@ main{padding:16px;max-width:760px;margin:0 auto}
 .kinds.three{grid-template-columns:1fr 1fr 1fr;gap:8px} .kinds.three .kind{padding:20px 6px;font-size:18px}   /* 2.0.1 고객관리: 이관고객 · 밸류업 · 리쿠르팅 */
 .row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
 .btn{flex:1;min-width:140px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;padding:14px;font-size:16px}
+.selbar{position:sticky;bottom:0;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin:10px 0;box-shadow:0 -4px 14px rgba(0,0,0,.25)} .selbar.hidden{display:none} .selhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px} .selacts{display:grid;grid-template-columns:1fr 1fr;gap:6px} .selacts .btn{min-width:0;padding:10px 4px;font-size:14px} .selacts .btn:disabled{opacity:.35} .selck{width:20px;height:20px;margin-right:10px;flex:0 0 auto} li.picked{background:rgba(201,162,39,.14)}   /* 2.8.0 여러 명 선택 */
 .kedit{display:flex;flex-direction:column;gap:10px;margin:6px 0 4px} .krow{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 12px 10px} .khead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap} .khead b{font-size:18px} .khead small{opacity:.7} .kdot{width:12px;height:12px;border-radius:50%;display:inline-block;align-self:center} .kbtns{display:flex;gap:6px;margin-top:10px} .kbtns .btn{min-width:0;flex:1;padding:9px 4px;font-size:14px;white-space:nowrap} .kbtns .btn:disabled{opacity:.35}   /* 2.7.2 칸 편집 화면: 한 칸에 이름 줄 + 버튼 줄 */
 .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700;font-size:18px;padding:16px}
 .btn.primary.call{background:var(--call);border-color:var(--call)}
@@ -858,8 +859,10 @@ function month(kind, m){
   curRoute = ['month', kind, m];
   setTitle(m==null ? KINDS[kind] : `${KINDS[kind]} ${monthLabel(m)}`);
   const n = customers.filter(c=>c.kind===kind && (m==null || monthOf(c)===m)).length;
-  $v().innerHTML = `<input class="search" id="q" placeholder="이름·지역 찾기" oninput="drawMonth('${kind}', window._curMonth)">
+  window._sel = null;   // 2.8.0 여러 명 선택
+  $v().innerHTML = `<div style="display:flex;gap:8px"><input class="search" id="q" style="flex:1" placeholder="이름·지역 찾기" oninput="drawMonth('${kind}', window._curMonth)"><button class="btn" id="selBtn" style="flex:0 0 auto;min-width:0;padding:0 14px" onclick="selToggle()">☑ 선택</button></div>
     <ul class="names" id="names"></ul>
+    <div id="selBar" class="selbar hidden"></div>
     <p class="note">${n}명 · 보낸 고객은 날짜가 표시됩니다.</p>
     <button class="btn" style="width:100%" onclick="show(()=>addForm('${kind}', window._curMonth))">이 목록에 고객 추가</button>`;
   window._curMonth = m;
@@ -873,14 +876,15 @@ function drawMonth(kind, m){
   // 2.3.1: [✉ 모두 문자] — 그 분류 고객 중 고른 사람에게 문자를 한꺼번에 (앱만, 웹판에는 없음)
   const bulk = !q && window.Android && Android.saveContacts, bsms = !q && window.Android && Android.sendSmsBulk;
   window._secs = [];
-  const secBtn = (g, cs) => { if(!bulk && !bsms) return ''; window._secs.push(cs.map(c=>c.i)); const si = window._secs.length-1, gj = esc(JSON.stringify(g));
+  const secBtn = (g, cs) => { if(window._sel){ window._secs.push(cs.map(c=>c.i)); const si = window._secs.length-1; return `<button class="secbtn" onclick="event.stopPropagation();selGroup(${si})">☑ 이 분류 모두</button>`; }
+    if(!bulk && !bsms) return ''; window._secs.push(cs.map(c=>c.i)); const si = window._secs.length-1, gj = esc(JSON.stringify(g));
     return (bsms ? `<button class="secbtn" onclick="event.stopPropagation();bulkSms(${si}, ${gj})">✉ 모두 문자</button>` : '') +
       (bulk ? `<button class="secbtn" onclick="event.stopPropagation();bulkContacts(${si}, ${gj})">📇 모두 저장</button>` : ''); };
   if(rows.some(groupOf)){   // 2.0.1: 리쿠르팅도 분류(리쿠·DB·상생·잡사…)별로, 2.0.6: 이관도 본사관심·해촉FC별로
     document.getElementById('names').innerHTML = rows.length ? groupCounts(rows).map(([g,n])=>{
       const cs = rows.filter(c=>(groupOf(c)||'분류 없음')===g).sort(byName);
       return `<li class="sec"><span class="nm">${esc(g)}</span>${secBtn(g, cs)}<span class="tail">${n}명</span></li>` + rowsHtml(cs); }).join('') : rowsHtml([]);
-  } else document.getElementById('names').innerHTML = (rows.length && (bulk || bsms) ? `<li class="sec"><span class="nm">전체</span>${secBtn(m==null ? KINDS[kind] : monthLabel(m), rows)}<span class="tail">${rows.length}명</span></li>` : '') + rowsHtml(rows.sort(byName));
+  } else document.getElementById('names').innerHTML = (rows.length && (bulk || bsms || window._sel) ? `<li class="sec"><span class="nm">전체</span>${secBtn(m==null ? KINDS[kind] : monthLabel(m), rows)}<span class="tail">${rows.length}명</span></li>` : '') + rowsHtml(rows.sort(byName));
 }
 // ---------- 연락처 한꺼번에 저장 (2.0.8, 2026-10-14 지시: "A로 해주고 분류별로 저장되게 해줘") ----------
 // 같은 번호가 휴대폰 연락처에 이미 있으면 건너뛰고(손대지 않음), 끝나면 이미 있던 사람을 '고객 이름 → 연락처 이름'으로 보여 준다.
@@ -924,9 +928,42 @@ window.onContactsSaved = function(r){
   askForm(head, (r.dup.length?`<p class="meta" style="margin:10px 0 4px">이미 있던 사람 (고객 이름 → 연락처에 저장된 이름, 누르면 고객 화면)</p>`:'') +
     `<ul class="names" style="max-height:45vh;overflow:auto;margin:0">${r.dup.map(x=>li(x.i, '→ '+x.name)).join('')}${r.fail.map(i=>li(i, '저장 실패')).join('')}</ul>`, [['확인',null,true]]);
 };
+// ---------- 여러 명 선택 (2.8.0, 2026-12-28 지시: "이거 다중체크 가능하게 바꿔줘" → 추천안: 구분·분류 바꾸기 · 빼기 · 문자 · 연락처 저장) ----------
+function selRedraw(){ if(curRoute[0]==='month') drawMonth(curRoute[1], curRoute[2]); selBarDraw(); }
+function selToggle(){ window._sel = window._sel ? null : new Set(); const b = document.getElementById('selBtn'); if(b) b.textContent = window._sel ? '✕ 취소' : '☑ 선택'; selRedraw(); }
+function selPick(i){ const s = window._sel; if(!s) return; s.has(i) ? s.delete(i) : s.add(i); selRedraw(); }
+function selGroup(si){ const s = window._sel, all = window._secs[si] || []; const on = all.some(i=>!s.has(i)); all.forEach(i=> on ? s.add(i) : s.delete(i)); selRedraw(); }
+function selAll(){ const q = (document.getElementById('q')?.value || '').trim(), [, kind, m] = curRoute;
+  const ids = customers.map((c,i)=>({...c,i})).filter(c=>c.kind===kind && (m==null || monthOf(c)===m) && matchQ(c,q)).map(c=>c.i);
+  const on = ids.some(i=>!window._sel.has(i)); ids.forEach(i=> on ? window._sel.add(i) : window._sel.delete(i)); selRedraw(); }
+function selBarDraw(){
+  const bar = document.getElementById('selBar'); if(!bar) return;
+  if(!window._sel){ bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+  const n = window._sel.size; bar.classList.remove('hidden');
+  bar.innerHTML = `<div class="selhead"><b>${n}명 선택</b><button class="secbtn" onclick="selAll()">전체 선택/해제</button></div>
+    <div class="selacts"><button class="btn" ${n?'':'disabled'} onclick="selMove()">구분·분류 바꾸기</button><button class="btn" ${n?'':'disabled'} onclick="selRemove()">명단에서 빼기</button>
+    <button class="btn" ${n&&window.Android&&Android.sendSmsBulk?'':'disabled'} onclick="selSms()">문자</button><button class="btn" ${n&&((window.Android&&Android.saveContacts)||window.webExtra)?'':'disabled'} onclick="selContacts()">연락처 저장</button></div>`;
+}
+const selIds = () => [...(window._sel||[])].filter(i=>customers[i]);
+function selSms(){ const ids = selIds(); if(!ids.length) return; window._secs = window._secs || []; window._secs.push(ids); bulkSms(window._secs.length-1, `선택한 ${ids.length}명`); }
+function selContacts(){ const ids = selIds(); if(!ids.length) return; window._secs = window._secs || []; window._secs.push(ids); bulkContacts(window._secs.length-1, `선택한 ${ids.length}명`); }
+function selRemove(){ const ids = selIds(); if(!ids.length) return;
+  ask(`선택한 ${ids.length}명을 명단에서 뺄까요?\n(${ids.slice(0,5).map(i=>customers[i].name).join(', ')}${ids.length>5?' 외':''})`, [['빼기',()=>{
+    ids.sort((a,b)=>b-a).forEach(i=>{ try{ offRemind(i, true); }catch(e){} customers.splice(i,1); });
+    save('customers', customers); window._sel = new Set(); selRedraw(); toast(`${ids.length}명을 명단에서 뺐습니다`); }, true], ['취소']]); }
+function selMove(){ const ids = selIds(); if(!ids.length) return;
+  const v = visKinds(), cur = customers[ids[0]].kind;
+  askForm(`선택한 ${ids.length}명 · 구분·분류 바꾸기`,
+    `<label>구분</label><div class="row" style="margin-top:0;flex-wrap:wrap;gap:6px">${v.map(x=>`<button class="btn seg${x.k===cur?' on':''}" style="flex:0 0 auto;min-width:0;padding:8px 12px" data-k="${x.k}" onclick="document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',b===this))">${esc(x.name)}</button>`).join('')}</div>
+     <label>분류 <span class="meta" style="font-weight:400">(비우면 지금 분류 그대로)</span></label><input class="search" id="mv_group" list="mvGroups" placeholder="예: 한신지점 · 본사관심 · DB"><datalist id="mvGroups">${[...new Set(customers.map(c=>c.group).filter(Boolean))].map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
+     <label style="display:flex;align-items:center;gap:6px;margin-top:10px"><input type="checkbox" id="mv_clear"> 분류 지우기 (분류 없음으로)</label>`,
+    [['바꾸기',()=>{ const k = (document.querySelector('[data-k].on')||{}).dataset?.k || cur, g = (document.getElementById('mv_group').value||'').trim(), clr = document.getElementById('mv_clear').checked;
+      ids.forEach(i=>{ const c = customers[i]; c.kind = k; if(clr) c.group = ''; else if(g) c.group = g; });
+      save('customers', customers); window._sel = new Set(); selRedraw(); toast(`${ids.length}명을 ${KINDS[k]}${clr?' · 분류 없음':g?' · '+g:''}(으)로 옮겼습니다`); }, true], ['취소']]); }
+
 function rowsHtml(rows){
   return rows.length ? rows.map(c=>`
-    <li data-i="${c.i}" onclick="openDetail(${c.i})"><span class="nm">${esc(c.name)}${info(c)?`<span class="info"> / ${esc(info(c))}</span>`:''}</span>
+    <li data-i="${c.i}" onclick="${window._sel?`selPick(${c.i})`:`openDetail(${c.i})`}"${window._sel&&window._sel.has(c.i)?' class="picked"':''}>${window._sel?`<input type="checkbox" class="selck" ${window._sel.has(c.i)?'checked':''} onclick="event.stopPropagation();selPick(${c.i})">`:''}<span class="nm">${esc(c.name)}${info(c)?`<span class="info"> / ${esc(info(c))}</span>`:''}</span>
       ${c.csaved?`<span class="st" title="연락처 저장">📇</span>`:''}${recMark(c)?`<span class="st">${recMark(c)}</span>`:''}
       ${c.sunk?`<span class="sfail">❓ 확인 필요</span>`:c.sfail?`<span class="sfail">⚠ 실패</span>`:c.sent?`<span class="sent">✓ ${esc(c.sent.slice(5,10).replace('-','/'))}</span>`:''}
       <span class="tail">${esc(c.phone.slice(-4))}</span></li>`).join('') : '<li class="empty">고객이 없습니다. 첫 화면의 [명단 불러오기]로 엑셀을 불러오세요.</li>';
