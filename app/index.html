@@ -14,8 +14,8 @@
 <meta name="theme-color" content="#0b1026">
 <meta name="format-detection" content="telephone=no">
 <meta name="robots" content="noindex, nofollow">
-<script src="sync.js?v=2.8.0"></script>
-<script src="web.js?v=2.8.0"></script>
+<script src="sync.js?v=2.8.1"></script>
+<script src="web.js?v=2.8.1"></script>
 <style>
 /* 화면 모드: html 의 data-theme (light/dark) 로 바꾼다. 자동이면 휴대폰 설정을 따른다 (applyTheme) */
 :root{--bg:#f4f5f8;--card:#fff;--text:#1d2230;--sub:#6b7280;--line:#e5e7eb;--accent:#3b4a8c;--link:#3b4a8c;--accent2:#c08a2e;--ok:#1f8a4c;--tr:#3b4a8c;--vu:#b2721f;--rc:#2a8a74;--call:#2e9d5b;--miss:#c4483b;color-scheme:light}
@@ -940,8 +940,8 @@ function selBarDraw(){
   const bar = document.getElementById('selBar'); if(!bar) return;
   if(!window._sel){ bar.classList.add('hidden'); bar.innerHTML = ''; return; }
   const n = window._sel.size; bar.classList.remove('hidden');
-  bar.innerHTML = `<div class="selhead"><b>${n}명 선택</b><button class="secbtn" onclick="selAll()">전체 선택/해제</button></div>
-    <div class="selacts"><button class="btn" ${n?'':'disabled'} onclick="selMove()">구분·분류 바꾸기</button><button class="btn" ${n?'':'disabled'} onclick="selRemove()">명단에서 빼기</button>
+  bar.innerHTML = `<div class="selhead"><b>${n}명 선택</b><span class="meta" style="margin-left:6px">이름을 눌러 더 고르기</span><button class="secbtn" onclick="selAll()">전체 선택/해제</button></div>
+    <div class="selacts"><button class="btn" ${n?'':'disabled'} onclick="selMove()">➜ 이동 (칸·그룹)</button><button class="btn" ${n?'':'disabled'} onclick="selRemove()">명단에서 빼기</button>
     <button class="btn" ${n&&window.Android&&Android.sendSmsBulk?'':'disabled'} onclick="selSms()">문자</button><button class="btn" ${n&&((window.Android&&Android.saveContacts)||window.webExtra)?'':'disabled'} onclick="selContacts()">연락처 저장</button></div>`;
 }
 const selIds = () => [...(window._sel||[])].filter(i=>customers[i]);
@@ -951,19 +951,39 @@ function selRemove(){ const ids = selIds(); if(!ids.length) return;
   ask(`선택한 ${ids.length}명을 명단에서 뺄까요?\n(${ids.slice(0,5).map(i=>customers[i].name).join(', ')}${ids.length>5?' 외':''})`, [['빼기',()=>{
     ids.sort((a,b)=>b-a).forEach(i=>{ try{ offRemind(i, true); }catch(e){} customers.splice(i,1); });
     save('customers', customers); window._sel = new Set(); selRedraw(); toast(`${ids.length}명을 명단에서 뺐습니다`); }, true], ['취소']]); }
+// 꾹 누르기 (2.8.1, 2026-12-28 지시: "이름을 꾹 누르면 선택이 되게"): 0.5초 누르면 선택 모드가 켜지고 그 사람이 체크된다
+function lpStart(i){ lpEnd(); window._lpT = setTimeout(()=>{ window._lpFired = true; if(!window._sel) selToggle(); if(!window._sel.has(i)) selPick(i); try{ navigator.vibrate && navigator.vibrate(30); }catch(e){} }, 500); }
+function lpEnd(){ if(window._lpT){ clearTimeout(window._lpT); window._lpT = null; } }
+// 이동 (2.8.1, 2026-12-28 지시: "밸류업 고객을 새 그룹으로 옮기고 싶었어"): 옮길 칸을 고르면 그 칸의 그룹이 단추로 나오고, [＋ 새 그룹]으로 새 이름을 적는다
 function selMove(){ const ids = selIds(); if(!ids.length) return;
-  const v = visKinds(), cur = customers[ids[0]].kind;
-  askForm(`선택한 ${ids.length}명 · 구분·분류 바꾸기`,
-    `<label>구분</label><div class="row" style="margin-top:0;flex-wrap:wrap;gap:6px">${v.map(x=>`<button class="btn seg${x.k===cur?' on':''}" style="flex:0 0 auto;min-width:0;padding:8px 12px" data-k="${x.k}" onclick="document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',b===this))">${esc(x.name)}</button>`).join('')}</div>
-     <label>분류 <span class="meta" style="font-weight:400">(비우면 지금 분류 그대로)</span></label><input class="search" id="mv_group" list="mvGroups" placeholder="예: 한신지점 · 본사관심 · DB"><datalist id="mvGroups">${[...new Set(customers.map(c=>c.group).filter(Boolean))].map(g=>`<option value="${esc(g)}">`).join('')}</datalist>
-     <label style="display:flex;align-items:center;gap:6px;margin-top:10px"><input type="checkbox" id="mv_clear"> 분류 지우기 (분류 없음으로)</label>`,
-    [['바꾸기',()=>{ const k = (document.querySelector('[data-k].on')||{}).dataset?.k || cur, g = (document.getElementById('mv_group').value||'').trim(), clr = document.getElementById('mv_clear').checked;
-      ids.forEach(i=>{ const c = customers[i]; c.kind = k; if(clr) c.group = ''; else if(g) c.group = g; });
-      save('customers', customers); window._sel = new Set(); selRedraw(); toast(`${ids.length}명을 ${KINDS[k]}${clr?' · 분류 없음':g?' · '+g:''}(으)로 옮겼습니다`); }, true], ['취소']]); }
+  const v = visKinds(); window._mvKind = customers[ids[0]].kind; window._mvGroup = null; window._mvNew = false;
+  askForm(`선택한 ${ids.length}명 이동`,
+    `<label>옮길 칸</label><div class="row" id="mvKinds" style="margin-top:0;flex-wrap:wrap;gap:6px"></div>
+     <label>옮길 그룹</label><div class="row" id="mvGroups" style="margin-top:0;flex-wrap:wrap;gap:6px"></div>
+     <input class="search hidden" id="mv_new" maxlength="30" placeholder="새 그룹 이름 (예: 12월 한신지점 2차)" oninput="window._mvGroup=this.value.trim()">`,
+    [['이동',()=>{ const k = window._mvKind, g = window._mvGroup;
+      if(g===null){ toast('옮길 그룹을 고르거나 새 그룹 이름을 적어 주세요'); setTimeout(selMove, 50); return; }
+      ids.forEach(i=>{ const c = customers[i]; c.kind = k; c.group = g; });
+      save('customers', customers); window._sel = new Set(); selRedraw();
+      toast(`${ids.length}명을 ${KINDS[k]}${g?' · '+g:' (그룹 없음)'}(으)로 옮겼습니다`); }, true], ['취소']]);
+  mvDraw();
+}
+function mvDraw(){
+  const k = window._mvKind, kb = document.getElementById('mvKinds'), gb = document.getElementById('mvGroups'); if(!kb) return;
+  kb.innerHTML = visKinds().map(x=>`<button class="btn seg${x.k===k?' on':''}" style="flex:0 0 auto;min-width:0;padding:8px 12px" onclick="window._mvKind='${x.k}';window._mvGroup=null;mvDraw()">${esc(x.name)}</button>`).join('');
+  const gs = [...new Set([...(chipGroups(k)||[]), ...customers.filter(c=>c.kind===k && c.group && !YM.test(c.group)).map(c=>c.group)])];
+  const isNew = window._mvGroup!==null && window._mvGroup!=='' && !gs.includes(window._mvGroup);
+  window._mvGs = gs;
+  gb.innerHTML = gs.map((g,gi)=>`<button class="btn seg${window._mvGroup===g?' on':''}" style="flex:0 0 auto;min-width:0;padding:8px 12px" onclick="window._mvGroup=window._mvGs[${gi}];mvDraw()">${esc(g)}</button>`).join('')
+    + `<button class="btn seg${window._mvGroup===''?' on':''}" style="flex:0 0 auto;min-width:0;padding:8px 12px" onclick="window._mvGroup='';mvDraw()">그룹 없음</button>`
+    + `<button class="btn seg${isNew||window._mvNew?' on':''}" style="flex:0 0 auto;min-width:0;padding:8px 12px" onclick="window._mvNew=true;window._mvGroup=null;mvDraw();document.getElementById('mv_new').focus()">＋ 새 그룹</button>`;
+  const ni = document.getElementById('mv_new'); ni.classList.toggle('hidden', !(window._mvNew||isNew)); if(!(window._mvNew||isNew)) ni.value = '';
+  if(window._mvGroup!==null && gs.includes(window._mvGroup)) window._mvNew = false;
+}
 
 function rowsHtml(rows){
   return rows.length ? rows.map(c=>`
-    <li data-i="${c.i}" onclick="${window._sel?`selPick(${c.i})`:`openDetail(${c.i})`}"${window._sel&&window._sel.has(c.i)?' class="picked"':''}>${window._sel?`<input type="checkbox" class="selck" ${window._sel.has(c.i)?'checked':''} onclick="event.stopPropagation();selPick(${c.i})">`:''}<span class="nm">${esc(c.name)}${info(c)?`<span class="info"> / ${esc(info(c))}</span>`:''}</span>
+    <li data-i="${c.i}" ontouchstart="lpStart(${c.i})" ontouchend="lpEnd()" ontouchmove="lpEnd()" onmousedown="lpStart(${c.i})" onmouseup="lpEnd()" onmouseleave="lpEnd()" oncontextmenu="return false" onclick="if(window._lpFired){window._lpFired=false;return;}${window._sel?`selPick(${c.i})`:`openDetail(${c.i})`}"${window._sel&&window._sel.has(c.i)?' class="picked"':''}>${window._sel?`<input type="checkbox" class="selck" ${window._sel.has(c.i)?'checked':''} onclick="event.stopPropagation();selPick(${c.i})">`:''}<span class="nm">${esc(c.name)}${info(c)?`<span class="info"> / ${esc(info(c))}</span>`:''}</span>
       ${c.csaved?`<span class="st" title="연락처 저장">📇</span>`:''}${recMark(c)?`<span class="st">${recMark(c)}</span>`:''}
       ${c.sunk?`<span class="sfail">❓ 확인 필요</span>`:c.sfail?`<span class="sfail">⚠ 실패</span>`:c.sent?`<span class="sent">✓ ${esc(c.sent.slice(5,10).replace('-','/'))}</span>`:''}
       <span class="tail">${esc(c.phone.slice(-4))}</span></li>`).join('') : '<li class="empty">고객이 없습니다. 첫 화면의 [명단 불러오기]로 엑셀을 불러오세요.</li>';
